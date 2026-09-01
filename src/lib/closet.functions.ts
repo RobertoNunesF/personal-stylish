@@ -1,0 +1,212 @@
+import { createServerFn } from "@tanstack/react-start";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { z } from "zod";
+
+const AnalyzeInput = z.object({
+  imagePath: z.string().min(1),
+  mimeType: z.string().min(1),
+});
+
+const OutfitInput = z.object({
+  request: z.string().min(2).max(400),
+});
+
+function toBase64(bytes: Uint8Array) {
+  let binary = "";
+  const chunk = 8192;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
+  }
+  return btoa(binary);
+}
+
+/** Analisa a foto de uma peça e salva no closet do usuário. */
+export const analyzeGarment = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => AnalyzeInput.parse(input))
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    const { generateStructured } = await import("./ai.server");
+
+    if (!data.imagePath.startsWith(`${userId}/`)) throw new Error("Caminho de imagem inválido.");
+
+    const file = await supabase.storage.from("garments").download(data.imagePath);
+    if (file.error || !file.data) throw new Error("Não conseguimos ler a foto enviada.");
+    const bytes = new Uint8Array(await file.data.arrayBuffer());
+    const dataUrl = `data:${data.mimeType};base64,${toBase64(bytes)}`;
+
+    const analysis = await generateStructured<{
+      name: string;
+      category: string;
+      color: string;
+      pattern: string;
+      fabric: string;
+      season: string;
+      occasions: string[];
+      notes: string;
+    }>({
+      schemaName: "garment_analysis",
+      schema: {
+        type: "object",
+        additionalProperties: false,
+        properties: {
+          name: { type: "string" },
+          category: {
+            type: "string",
+            enum: ["camiseta", "camisa", "blusa", "tricot", "jaqueta", "blazer", "vestido", "calca", "bermuda", "saia", "sapato", "tenis", "bolsa", "acessorio", "outro"],
+          },
+          color: { type: "string" },
+          pattern: { type: "string" },
+          fabric: { type: "string" },
+          season: { type: "string", enum: ["verao", "inverno", "meia-estacao", "todas"] },
+          occasions: { type: "array", items: { type: "string" } },
+          notes: { type: "string" },
+        },
+        required: ["name", "category", "color", "pattern", "fabric", "season", "occasions", "notes"],
+      },
+      input: [
+        {
+          role: "system",
+          content: [
+            {
+              type: "input_text",
+              text: "Você é um consultor de moda. Analise a peça de roupa da foto e descreva em português do Brasil. O nome deve ser curto (ex.: 'Camisa de linho branca'). Em occasions, use rótulos curtos como trabalho, estágio, faculdade, casual, festa, academia, encontro.",
+            },
+          ],
+        },
+        {
+          role: "user",
+          content: [
+            { type: "input_text", text: "Descreva esta peça do meu guarda-roupa." },
+            { type: "input_image", image_url: dataUrl },
+          ],
+        },
+      ],
+    });
+
+    const { data: row, error } = await supabase
+      .from("garments")
+      .insert({
+        user_id: userId,
+        image_path: data.imagePath,
+        name: analysis.name.slice(0, 80),
+        category: analysis.category,
+        color: analysis.color,
+        pattern: analysis.pattern,
+        fabric: analysis.fabric,
+        season: analysis.season,
+        occasions: analysis.occasions.slice(0, 6),
+        notes: analysis.notes,
+      })
+      .select()
+      .single();
+
+    if (error) throw new Error(error.message);
+    return row;
+  });
+
+/** Monta um look a partir das peças já cadastradas. */
+export const createOutfit = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => OutfitInput.parse(input))
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    const { generateStructured } = await import("./ai.server");
+
+    const { data: garments, error } = await supabase
+      .from("garments")
+      .select("id, name, category, color, pattern, fabric, season, occasions")
+      .order("created_at", { ascending: false });
+
+    if (error) throw new Error(error.message);
+    if (!garments || garments.length < 2) {
+      throw new Error("Adicione ao menos 2 peças ao closet para montar um look.");
+    }
+
+    const inventory = garments
+      .map(
+        (g) =>
+          `- id:${g.id} | ${g.name} | categoria:${g.category} | cor:${g.color ?? "-"} | estampa:${g.pattern ?? "-"} | tecido:${g.fabric ?? "-"} | estação:${g.season ?? "-"} | ocasiões:${(g.occasions ?? []).join(", ")}`,
+      )
+      .join("\n");
+
+    const look = await generateStructured<{
+      title: string;
+      description: string;
+      styling_tips: string;
+      garment_ids: string[];
+    }>({
+      schemaName: "outfit",
+      schema: {
+        type: "object",
+        additionalProperties: false,
+        properties: {
+          title: { type: "string" },
+          description: { type: "string" },
+          styling_tips: { type: "string" },
+          garment_ids: { type: "array", items: { type: "string" } },
+        },
+        required: ["title", "description", "styling_tips", "garment_ids"],
+      },
+      input: [
+        {
+          role: "system",
+          content: [
+            {
+              type: "input_text",
+              text: "Você é um stylist pessoal. Monte um look usando SOMENTE as peças listadas do guarda-roupa do usuário, escolhendo entre 2 e 5 peças coerentes (uma parte de cima, uma de baixo ou vestido, calçado e no máximo um acessório). Em garment_ids devolva exatamente os ids das peças escolhidas, sem inventar ids. Escreva em português do Brasil, tom editorial e direto.",
+            },
+          ],
+        },
+        {
+          role: "user",
+          content: [
+            {
+              type: "input_text",
+              text: `Pedido: ${data.request}\n\nPeças disponíveis:\n${inventory}`,
+            },
+          ],
+        },
+      ],
+    });
+
+    const valid = new Set(garments.map((g) => g.id));
+    const ids = look.garment_ids.filter((id) => valid.has(id));
+    if (ids.length === 0) throw new Error("A IA não conseguiu montar um look com as peças atuais.");
+
+    const { data: row, error: insertError } = await supabase
+      .from("outfits")
+      .insert({
+        user_id: userId,
+        title: look.title.slice(0, 120),
+        request: data.request,
+        description: look.description,
+        styling_tips: look.styling_tips,
+        garment_ids: ids,
+      })
+      .select()
+      .single();
+
+    if (insertError) throw new Error(insertError.message);
+    return row;
+  });
+
+/** Remove uma peça e sua foto. */
+export const deleteGarment = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ id: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { supabase } = context;
+    const { data: garment } = await supabase
+      .from("garments")
+      .select("image_path")
+      .eq("id", data.id)
+      .maybeSingle();
+
+    const { error } = await supabase.from("garments").delete().eq("id", data.id);
+    if (error) throw new Error(error.message);
+    if (garment?.image_path) {
+      await supabase.storage.from("garments").remove([garment.image_path]);
+    }
+    return { ok: true };
+  });
