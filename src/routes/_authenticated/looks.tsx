@@ -1,0 +1,178 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { useState } from "react";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { createOutfit } from "@/lib/closet.functions";
+import { useGarments } from "./closet";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { Loader2, Sparkles } from "lucide-react";
+
+export const Route = createFileRoute("/_authenticated/looks")({
+  head: () => ({
+    meta: [
+      { title: "Looks montados por IA — Atelier" },
+      {
+        name: "description",
+        content:
+          "Peça um look para trabalho, estágio ou faculdade e receba combinações com as peças do seu closet.",
+      },
+      { property: "og:title", content: "Looks montados por IA — Atelier" },
+      {
+        property: "og:description",
+        content:
+          "Peça um look para trabalho, estágio ou faculdade e receba combinações com as peças do seu closet.",
+      },
+    ],
+  }),
+  component: LooksPage,
+});
+
+type Outfit = {
+  id: string;
+  title: string;
+  request: string;
+  description: string | null;
+  styling_tips: string | null;
+  garment_ids: string[];
+  created_at: string;
+};
+
+const SUGGESTIONS = [
+  "Look para o estágio",
+  "Look para o trabalho",
+  "Look para estudar na faculdade",
+  "Look para um jantar",
+];
+
+function LooksPage() {
+  const qc = useQueryClient();
+  const generate = useServerFn(createOutfit);
+  const { data: garments = [] } = useGarments();
+  const [request, setRequest] = useState("");
+
+  const { data: outfits = [], isLoading } = useQuery({
+    queryKey: ["outfits"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("outfits")
+        .select("id, title, request, description, styling_tips, garment_ids, created_at")
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return (data ?? []) as Outfit[];
+    },
+  });
+
+  const mutation = useMutation({
+    mutationFn: (text: string) => generate({ data: { request: text } }),
+    onSuccess: () => {
+      setRequest("");
+      qc.invalidateQueries({ queryKey: ["outfits"] });
+      toast.success("Look montado!");
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const byId = new Map(garments.map((g) => [g.id, g]));
+
+  return (
+    <div>
+      <p className="eyebrow">stylist pessoal</p>
+      <h1 className="mt-2 text-4xl sm:text-5xl">Monte um look</h1>
+      <p className="mt-3 max-w-xl text-sm text-muted-foreground">
+        Diga a ocasião e a IA combina apenas as peças que estão no seu closet.
+      </p>
+
+      <div className="mt-6 rounded-sm border border-border bg-card p-5">
+        <Textarea
+          value={request}
+          onChange={(e) => setRequest(e.target.value)}
+          rows={3}
+          placeholder="Ex.: um look confortável para o estágio numa terça-feira quente"
+          className="resize-none border-0 bg-transparent p-0 shadow-none focus-visible:ring-0"
+        />
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          {SUGGESTIONS.map((s) => (
+            <button
+              key={s}
+              onClick={() => setRequest(s)}
+              className="rounded-full border border-border px-3 py-1 text-xs text-muted-foreground transition-colors hover:border-accent hover:text-foreground"
+            >
+              {s}
+            </button>
+          ))}
+          <Button
+            className="ml-auto"
+            disabled={mutation.isPending || request.trim().length < 3}
+            onClick={() => mutation.mutate(request.trim())}
+          >
+            {mutation.isPending ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Montando
+              </>
+            ) : (
+              <>
+                <Sparkles className="mr-2 h-4 w-4" /> Criar look
+              </>
+            )}
+          </Button>
+        </div>
+      </div>
+
+      <div className="hairline mt-10 space-y-12 pt-10">
+        {isLoading ? (
+          <p className="text-sm text-muted-foreground">Carregando looks...</p>
+        ) : outfits.length === 0 ? (
+          <p className="text-sm text-muted-foreground">
+            Nenhum look ainda. Faça seu primeiro pedido acima.
+          </p>
+        ) : (
+          outfits.map((o) => (
+            <article key={o.id}>
+              <p className="eyebrow">{o.request}</p>
+              <h2 className="mt-1 text-3xl">{o.title}</h2>
+              <div className="mt-5 grid gap-6 md:grid-cols-[1.1fr_1fr]">
+                <div className="grid grid-cols-3 gap-3">
+                  {o.garment_ids.map((id) => {
+                    const g = byId.get(id);
+                    if (!g) return null;
+                    return (
+                      <figure key={id}>
+                        <div className="aspect-3/4 overflow-hidden bg-secondary">
+                          {g.url ? (
+                            <img
+                              src={g.url}
+                              alt={g.name}
+                              loading="lazy"
+                              className="h-full w-full object-cover"
+                            />
+                          ) : null}
+                        </div>
+                        <figcaption className="mt-2 text-xs text-muted-foreground">
+                          {g.name}
+                        </figcaption>
+                      </figure>
+                    );
+                  })}
+                </div>
+                <div className="space-y-4">
+                  {o.description ? <p className="text-sm leading-relaxed">{o.description}</p> : null}
+                  {o.styling_tips ? (
+                    <div className="hairline pt-4">
+                      <p className="eyebrow">como usar</p>
+                      <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                        {o.styling_tips}
+                      </p>
+                    </div>
+                  ) : null}
+                </div>
+              </div>
+            </article>
+          ))
+        )}
+      </div>
+    </div>
+  );
+}
