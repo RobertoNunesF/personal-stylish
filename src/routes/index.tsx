@@ -1,24 +1,104 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import heroImage from "@/assets/hero-closet.jpg";
 
-// No head() here: the home route inherits title/description/og/twitter from
-// __root.tsx, and ships no og:image so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
 export const Route = createFileRoute("/")({
+  head: () => ({
+    meta: [
+      { title: "Atelier — closet inteligente com looks feitos por IA" },
+      {
+        name: "description",
+        content:
+          "Envie fotos das suas roupas, monte um closet digital e receba combinações prontas para cada ocasião.",
+      },
+      { property: "og:title", content: "Atelier — closet inteligente" },
+      {
+        property: "og:description",
+        content:
+          "Envie fotos das suas roupas, monte um closet digital e receba combinações prontas para cada ocasião.",
+      },
+    ],
+  }),
   component: Index,
 });
 
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
+const STEPS = [
+  {
+    n: "01",
+    title: "Fotografe suas peças",
+    text: "Uma foto por peça, em fundo neutro. Cada imagem fica guardada de forma privada na sua conta.",
+  },
+  {
+    n: "02",
+    title: "A IA cataloga tudo",
+    text: "Cor, tecido, estampa, estação e ocasiões são identificados automaticamente para cada peça.",
+  },
+  {
+    n: "03",
+    title: "Peça um look",
+    text: "Diga a ocasião e receba combinações usando somente o que já existe no seu closet.",
+  },
+];
+
 function Index() {
   return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
+    <div className="min-h-screen">
+      <header className="mx-auto flex max-w-6xl items-center justify-between px-6 py-6">
+        <span className="font-display text-2xl leading-none">Atelier</span>
+        <Link to="/auth" className="text-sm text-muted-foreground hover:text-foreground">
+          Entrar
+        </Link>
+      </header>
+
+      <section className="mx-auto grid max-w-6xl items-center gap-12 px-6 pb-16 pt-8 lg:grid-cols-[1fr_1.05fr] lg:pt-16">
+        <div>
+          <p className="eyebrow">closet inteligente</p>
+          <h1 className="mt-5 text-5xl leading-[1.02] sm:text-6xl lg:text-7xl">
+            As roupas que você já tem, combinadas de um jeito novo.
+          </h1>
+          <p className="mt-6 max-w-lg text-base leading-relaxed text-muted-foreground">
+            Envie fotos do seu guarda-roupa e receba looks montados para trabalho, faculdade,
+            jantares — sem comprar nada.
+          </p>
+          <div className="mt-9 flex flex-wrap items-center gap-5">
+            <Link
+              to="/auth"
+              className="inline-flex items-center justify-center bg-primary px-7 py-3.5 text-sm tracking-wide text-primary-foreground transition-opacity hover:opacity-90"
+            >
+              Criar meu closet
+            </Link>
+            <Link to="/auth" className="text-sm underline decoration-accent underline-offset-4">
+              Já tenho conta
+            </Link>
+          </div>
+        </div>
+
+        <figure className="relative">
+          <img
+            src={heroImage}
+            alt="Peças de roupa neutras dobradas sobre linho com luz natural"
+            width={1408}
+            height={1008}
+            className="aspect-4/3 w-full object-cover"
+          />
+          <figcaption className="eyebrow mt-3">seu guarda-roupa, catalogado</figcaption>
+        </figure>
+      </section>
+
+      <section className="mx-auto max-w-6xl px-6 pb-24">
+        <div className="hairline grid gap-10 pt-12 md:grid-cols-3">
+          {STEPS.map((s) => (
+            <div key={s.n}>
+              <p className="font-display text-3xl text-accent">{s.n}</p>
+              <h2 className="mt-3 text-2xl">{s.title}</h2>
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{s.text}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <footer className="hairline mx-auto max-w-6xl px-6 py-8">
+        <p className="eyebrow">Atelier · closet inteligente</p>
+      </footer>
     </div>
   );
 }
