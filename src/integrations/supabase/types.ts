@@ -14,7 +14,84 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      garments: {
+        Row: {
+          category: string
+          color: string | null
+          created_at: string
+          fabric: string | null
+          id: string
+          image_path: string
+          name: string
+          notes: string | null
+          occasions: string[]
+          pattern: string | null
+          season: string | null
+          user_id: string
+        }
+        Insert: {
+          category?: string
+          color?: string | null
+          created_at?: string
+          fabric?: string | null
+          id?: string
+          image_path: string
+          name?: string
+          notes?: string | null
+          occasions?: string[]
+          pattern?: string | null
+          season?: string | null
+          user_id: string
+        }
+        Update: {
+          category?: string
+          color?: string | null
+          created_at?: string
+          fabric?: string | null
+          id?: string
+          image_path?: string
+          name?: string
+          notes?: string | null
+          occasions?: string[]
+          pattern?: string | null
+          season?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      outfits: {
+        Row: {
+          created_at: string
+          description: string | null
+          garment_ids: string[]
+          id: string
+          request: string
+          styling_tips: string | null
+          title: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          garment_ids?: string[]
+          id?: string
+          request: string
+          styling_tips?: string | null
+          title: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          garment_ids?: string[]
+          id?: string
+          request?: string
+          styling_tips?: string | null
+          title?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
