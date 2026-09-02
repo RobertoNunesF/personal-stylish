@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
+import { createFileRoute, useNavigate, useRouter, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -29,6 +29,7 @@ export const Route = createFileRoute("/auth")({
 function AuthPage() {
   const { session, loading } = useAuth();
   const navigate = useNavigate();
+  const router = useRouter();
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -65,16 +66,20 @@ function AuthPage() {
     setBusy(true);
     try {
       const result = await lovable.auth.signInWithOAuth("google", {
-        redirect_uri: window.location.origin,
+        // Full-page OAuth must return to a public route that can finish the
+        // session hand-off before entering the protected closet.
+        redirect_uri: `${window.location.origin}/auth`,
       });
       if (result.error) {
-        toast.error("Não foi possível entrar com o Google.");
-        return;
+        throw result.error;
       }
       if (result.redirected) return;
-      // Sessão recebida via popup: confirma e segue para o closet
-      const { data } = await supabase.auth.getSession();
-      if (data.session) navigate({ to: "/closet", replace: true });
+      // In preview, the popup returns here after storing its tokens. Validate
+      // the identity with Auth before opening the protected route.
+      const { data, error } = await supabase.auth.getUser();
+      if (error || !data.user) throw error ?? new Error("A sessão do Google não foi concluída.");
+      await router.invalidate();
+      await navigate({ to: "/closet", replace: true });
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Não foi possível entrar com o Google.");
     } finally {
@@ -131,7 +136,7 @@ function AuthPage() {
           <span className="h-px flex-1 bg-border" />
         </div>
 
-        <Button variant="outline" className="w-full" onClick={google}>
+        <Button variant="outline" className="w-full" onClick={google} disabled={busy}>
           Continuar com Google
         </Button>
 
