@@ -62,14 +62,26 @@ function AuthPage() {
   }
 
   async function google() {
-    const result = await lovable.auth.signInWithOAuth("google", {
-      redirect_uri: window.location.origin,
-    });
-    if (result.error) {
-      toast.error("Não foi possível entrar com o Google.");
-      return;
+    setBusy(true);
+    try {
+      const result = await lovable.auth.signInWithOAuth("google", {
+        redirect_uri: window.location.origin,
+      });
+      if (result.error) {
+        toast.error("Não foi possível entrar com o Google.");
+        return;
+      }
+      if (result.redirected) return;
+      // Sessão recebida via popup: confirma e segue para o closet
+      const { data } = await supabase.auth.getSession();
+      if (data.session) navigate({ to: "/closet", replace: true });
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Não foi possível entrar com o Google.");
+    } finally {
+      setBusy(false);
     }
   }
+
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center px-5 py-16">
