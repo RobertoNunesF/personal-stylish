@@ -1,0 +1,1 @@
+# Roadmap\n\n- [ ] Corrigir travamento do login Google\n- [ ] Adicionar edição manual das informações das peças\n- [ ] Adicionar filtros por categoria no closet\n- [ ] Validar build e fluxos principais
