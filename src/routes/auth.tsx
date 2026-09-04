@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate, useRouter, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable/index";
@@ -33,15 +33,23 @@ function AuthPage() {
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [emailBusy, setEmailBusy] = useState(false);
+  const [googleBusy, setGoogleBusy] = useState(false);
+  const mounted = useRef(true);
 
   useEffect(() => {
     if (!loading && session) navigate({ to: "/closet", replace: true });
   }, [loading, session, navigate]);
 
+  useEffect(() => {
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    setBusy(true);
+    setEmailBusy(true);
     try {
       if (mode === "signup") {
         const { error } = await supabase.auth.signUp({
@@ -58,24 +66,28 @@ function AuthPage() {
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Não foi possível entrar.");
     } finally {
-      setBusy(false);
+      setEmailBusy(false);
     }
   }
 
   async function google() {
-    setBusy(true);
+    setGoogleBusy(true);
     try {
-      const result = await lovable.auth.signInWithOAuth("google", {
-        // Full-page OAuth must return to a public route that can finish the
-        // session hand-off before entering the protected closet.
-        redirect_uri: `${window.location.origin}/auth`,
+      const oauth = lovable.auth.signInWithOAuth("google", {
+        redirect_uri: window.location.origin,
+        extraParams: { prompt: "select_account" },
       });
+      const timeout = new Promise<never>((_, reject) => {
+        window.setTimeout(
+          () => reject(new Error("O login demorou mais que o esperado. Tente novamente.")),
+          45000,
+        );
+      });
+      const result = await Promise.race([oauth, timeout]);
       if (result.error) {
         throw result.error;
       }
       if (result.redirected) return;
-      // In preview, the popup returns here after storing its tokens. Validate
-      // the identity with Auth before opening the protected route.
       const { data, error } = await supabase.auth.getUser();
       if (error || !data.user) throw error ?? new Error("A sessão do Google não foi concluída.");
       await router.invalidate();
@@ -83,7 +95,7 @@ function AuthPage() {
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Não foi possível entrar com o Google.");
     } finally {
-      setBusy(false);
+      if (mounted.current) setGoogleBusy(false);
     }
   }
 
@@ -125,8 +137,8 @@ function AuthPage() {
               placeholder="mínimo 6 caracteres"
             />
           </div>
-          <Button type="submit" disabled={busy} className="w-full">
-            {busy ? "Aguarde..." : mode === "signin" ? "Entrar" : "Criar conta"}
+          <Button type="submit" disabled={emailBusy || googleBusy} className="w-full">
+            {emailBusy ? "Aguarde..." : mode === "signin" ? "Entrar" : "Criar conta"}
           </Button>
         </form>
 
@@ -136,12 +148,14 @@ function AuthPage() {
           <span className="h-px flex-1 bg-border" />
         </div>
 
-        <Button variant="outline" className="w-full" onClick={google} disabled={busy}>
-          Continuar com Google
+        <Button variant="outline" className="w-full" onClick={google} disabled={emailBusy || googleBusy}>
+          {googleBusy ? "Conectando ao Google..." : "Continuar com Google"}
         </Button>
 
         <button
-          className="mt-6 w-full text-sm text-muted-foreground underline-offset-4 hover:underline"
+          type="button"
+          disabled={emailBusy || googleBusy}
+          className="mt-6 w-full text-sm text-muted-foreground underline-offset-4 hover:underline disabled:opacity-50"
           onClick={() => setMode(mode === "signin" ? "signup" : "signin")}
         >
           {mode === "signin" ? "Não tenho conta ainda" : "Já tenho conta"}
