@@ -5,9 +5,20 @@ import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { analyzeGarment, deleteGarment } from "@/lib/closet.functions";
+import { analyzeGarment, deleteGarment, updateGarment } from "@/lib/closet.functions";
 import { Button } from "@/components/ui/button";
-import { Trash2, Plus, Loader2 } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Trash2, Plus, Loader2, Pencil } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/closet")({
   head: () => ({
@@ -32,9 +43,31 @@ type Garment = {
   name: string;
   category: string;
   color: string | null;
+  pattern: string | null;
+  fabric: string | null;
   season: string | null;
   occasions: string[];
+  notes: string | null;
   image_path: string;
+};
+
+const CATEGORY_LABELS: Record<string, string> = {
+  camiseta: "Camisetas",
+  camisa: "Camisas",
+  blusa: "Blusas",
+  moletom: "Moletons",
+  tricot: "Tricôs",
+  jaqueta: "Jaquetas",
+  blazer: "Blazers",
+  vestido: "Vestidos",
+  calca: "Calças",
+  bermuda: "Bermudas",
+  saia: "Saias",
+  sapato: "Sapatos",
+  tenis: "Tênis",
+  bolsa: "Bolsas",
+  acessorio: "Acessórios",
+  outro: "Outros",
 };
 
 export function useGarments() {
@@ -43,7 +76,7 @@ export function useGarments() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("garments")
-        .select("id, name, category, color, season, occasions, image_path")
+        .select("id, name, category, color, pattern, fabric, season, occasions, notes, image_path")
         .order("created_at", { ascending: false });
       if (error) throw error;
       const rows = (data ?? []) as Garment[];
@@ -65,14 +98,50 @@ function ClosetPage() {
   const { data: garments = [], isLoading } = useGarments();
   const analyze = useServerFn(analyzeGarment);
   const remove = useServerFn(deleteGarment);
+  const update = useServerFn(updateGarment);
   const inputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(0);
+  const [category, setCategory] = useState("all");
+  const [editing, setEditing] = useState<Garment | null>(null);
+  const categories = Array.from(new Set(garments.map((garment) => garment.category))).sort();
+  const visibleGarments =
+    category === "all" ? garments : garments.filter((garment) => garment.category === category);
 
   const removeMutation = useMutation({
     mutationFn: (id: string) => remove({ data: { id } }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["garments"] }),
     onError: (e: Error) => toast.error(e.message),
   });
+
+  const updateMutation = useMutation({
+    mutationFn: (values: Parameters<typeof update>[0]["data"]) => update({ data: values }),
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: ["garments"] });
+      setEditing(null);
+      toast.success("Informações da peça atualizadas.");
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  function submitEdit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!editing) return;
+    const form = new FormData(event.currentTarget);
+    updateMutation.mutate({
+      id: editing.id,
+      name: String(form.get("name") ?? ""),
+      category: String(form.get("category") ?? "outro"),
+      color: String(form.get("color") ?? ""),
+      pattern: String(form.get("pattern") ?? ""),
+      fabric: String(form.get("fabric") ?? ""),
+      season: String(form.get("season") ?? ""),
+      occasions: String(form.get("occasions") ?? "")
+        .split(",")
+        .map((item) => item.trim())
+        .filter(Boolean),
+      notes: String(form.get("notes") ?? ""),
+    });
+  }
 
   async function onFiles(files: FileList | null) {
     if (!files || !user) return;
@@ -138,8 +207,19 @@ function ClosetPage() {
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-2 gap-x-5 gap-y-9 sm:grid-cols-3 lg:grid-cols-4">
-            {garments.map((g) => (
+          <>
+            <div className="mb-7 flex gap-2 overflow-x-auto pb-2" aria-label="Filtrar peças por categoria">
+              <Button size="sm" variant={category === "all" ? "default" : "outline"} onClick={() => setCategory("all")}>
+                Todas <span className="ml-1 opacity-70">{garments.length}</span>
+              </Button>
+              {categories.map((item) => (
+                <Button key={item} size="sm" variant={category === item ? "default" : "outline"} onClick={() => setCategory(item)}>
+                  {CATEGORY_LABELS[item] ?? item} <span className="ml-1 opacity-70">{garments.filter((g) => g.category === item).length}</span>
+                </Button>
+              ))}
+            </div>
+            <div className="grid grid-cols-2 gap-x-5 gap-y-9 sm:grid-cols-3 lg:grid-cols-4">
+            {visibleGarments.map((g) => (
               <figure key={g.id} className="group">
                 <div className="relative aspect-3/4 overflow-hidden bg-secondary">
                   {g.url ? (
@@ -150,13 +230,14 @@ function ClosetPage() {
                       className="h-full w-full object-cover"
                     />
                   ) : null}
-                  <button
-                    onClick={() => removeMutation.mutate(g.id)}
-                    aria-label={`Remover ${g.name}`}
-                    className="absolute right-2 top-2 rounded-sm bg-background/85 p-2 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
+                  <div className="absolute right-2 top-2 flex gap-1 opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
+                    <Button size="icon" variant="secondary" onClick={() => setEditing(g)} aria-label={`Editar ${g.name}`}>
+                      <Pencil className="h-4 w-4" />
+                    </Button>
+                    <Button size="icon" variant="secondary" onClick={() => removeMutation.mutate(g.id)} aria-label={`Remover ${g.name}`}>
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
                 </div>
                 <figcaption className="mt-3">
                   <p className="font-display text-lg leading-tight">{g.name}</p>
@@ -166,9 +247,37 @@ function ClosetPage() {
                 </figcaption>
               </figure>
             ))}
-          </div>
+            </div>
+          </>
         )}
       </div>
+
+      <Dialog open={editing !== null} onOpenChange={(open) => !open && setEditing(null)}>
+        <DialogContent className="max-h-[90vh] w-[calc(100%-2rem)] overflow-y-auto rounded-sm sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="font-display text-2xl">Editar peça</DialogTitle>
+            <DialogDescription>Corrija os detalhes identificados automaticamente.</DialogDescription>
+          </DialogHeader>
+          {editing ? (
+            <form onSubmit={submitEdit} className="space-y-4">
+              <div className="space-y-1.5"><Label htmlFor="edit-name">Nome</Label><Input id="edit-name" name="name" defaultValue={editing.name} required /></div>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1.5"><Label htmlFor="edit-category">Categoria</Label><Input id="edit-category" name="category" defaultValue={editing.category} required /></div>
+                <div className="space-y-1.5"><Label htmlFor="edit-color">Cor</Label><Input id="edit-color" name="color" defaultValue={editing.color ?? ""} /></div>
+                <div className="space-y-1.5"><Label htmlFor="edit-pattern">Estampa</Label><Input id="edit-pattern" name="pattern" defaultValue={editing.pattern ?? ""} /></div>
+                <div className="space-y-1.5"><Label htmlFor="edit-fabric">Tecido</Label><Input id="edit-fabric" name="fabric" defaultValue={editing.fabric ?? ""} /></div>
+              </div>
+              <div className="space-y-1.5"><Label htmlFor="edit-season">Estação</Label><Input id="edit-season" name="season" defaultValue={editing.season ?? ""} /></div>
+              <div className="space-y-1.5"><Label htmlFor="edit-occasions">Ocasiões</Label><Input id="edit-occasions" name="occasions" defaultValue={editing.occasions.join(", ")} placeholder="casual, trabalho, festa" /></div>
+              <div className="space-y-1.5"><Label htmlFor="edit-notes">Observações</Label><Textarea id="edit-notes" name="notes" defaultValue={editing.notes ?? ""} /></div>
+              <DialogFooter>
+                <Button type="button" variant="outline" onClick={() => setEditing(null)}>Cancelar</Button>
+                <Button type="submit" disabled={updateMutation.isPending}>{updateMutation.isPending ? "Salvando..." : "Salvar alterações"}</Button>
+              </DialogFooter>
+            </form>
+          ) : null}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

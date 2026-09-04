@@ -11,6 +11,18 @@ const OutfitInput = z.object({
   request: z.string().min(2).max(400),
 });
 
+const UpdateGarmentInput = z.object({
+  id: z.string().uuid(),
+  name: z.string().trim().min(2).max(80),
+  category: z.string().trim().min(2).max(40),
+  color: z.string().trim().max(60),
+  pattern: z.string().trim().max(80),
+  fabric: z.string().trim().max(80),
+  season: z.string().trim().max(40),
+  occasions: z.array(z.string().trim().min(1).max(40)).max(8),
+  notes: z.string().trim().max(500),
+});
+
 function toBase64(bytes: Uint8Array) {
   let binary = "";
   const chunk = 8192;
@@ -53,7 +65,7 @@ export const analyzeGarment = createServerFn({ method: "POST" })
           name: { type: "string" },
           category: {
             type: "string",
-            enum: ["camiseta", "camisa", "blusa", "tricot", "jaqueta", "blazer", "vestido", "calca", "bermuda", "saia", "sapato", "tenis", "bolsa", "acessorio", "outro"],
+            enum: ["camiseta", "camisa", "blusa", "moletom", "tricot", "jaqueta", "blazer", "vestido", "calca", "bermuda", "saia", "sapato", "tenis", "bolsa", "acessorio", "outro"],
           },
           color: { type: "string" },
           pattern: { type: "string" },
@@ -209,4 +221,28 @@ export const deleteGarment = createServerFn({ method: "POST" })
       await supabase.storage.from("garments").remove([garment.image_path]);
     }
     return { ok: true };
+  });
+
+/** Salva correções feitas pelo usuário nos dados identificados pela IA. */
+export const updateGarment = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => UpdateGarmentInput.parse(input))
+  .handler(async ({ data, context }) => {
+    const { id, ...values } = data;
+    const { data: row, error } = await context.supabase
+      .from("garments")
+      .update({
+        ...values,
+        color: values.color || null,
+        pattern: values.pattern || null,
+        fabric: values.fabric || null,
+        season: values.season || null,
+        notes: values.notes || null,
+      })
+      .eq("id", id)
+      .select()
+      .single();
+
+    if (error) throw new Error(error.message);
+    return row;
   });
