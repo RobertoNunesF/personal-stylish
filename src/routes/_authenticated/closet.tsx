@@ -51,6 +51,18 @@ type Garment = {
   image_path: string;
 };
 
+type GarmentUpdate = {
+  id: string;
+  name: string;
+  category: string;
+  color: string;
+  pattern: string;
+  fabric: string;
+  season: string;
+  occasions: string[];
+  notes: string;
+};
+
 const CATEGORY_LABELS: Record<string, string> = {
   camiseta: "Camisetas",
   camisa: "Camisas",
@@ -114,7 +126,7 @@ function ClosetPage() {
   });
 
   const updateMutation = useMutation({
-    mutationFn: (values: Parameters<typeof update>[0]["data"]) => update({ data: values }),
+    mutationFn: (values: GarmentUpdate) => update({ data: values }),
     onSuccess: async () => {
       await qc.invalidateQueries({ queryKey: ["garments"] });
       setEditing(null);
