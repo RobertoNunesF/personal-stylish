@@ -57,8 +57,19 @@ export const analyzeGarment = createServerFn({ method: "POST" })
 
     const file = await supabase.storage.from("garments").download(data.imagePath);
     if (file.error || !file.data) throw new Error("Não conseguimos ler a foto enviada.");
+    const supported = ["image/jpeg", "image/png", "image/gif", "image/webp"];
+    const mime = supported.includes(data.mimeType)
+      ? data.mimeType
+      : supported.includes(file.data.type)
+        ? file.data.type
+        : null;
+    if (!mime) {
+      await supabase.storage.from("garments").remove([data.imagePath]);
+      throw new Error("Formato de foto não suportado. Envie em JPG, PNG, GIF ou WEBP.");
+    }
     const bytes = new Uint8Array(await file.data.arrayBuffer());
-    const dataUrl = `data:${data.mimeType};base64,${toBase64(bytes)}`;
+    const dataUrl = `data:${mime};base64,${toBase64(bytes)}`;
+
 
     const analysis = await generateStructured<{
       name: string;
