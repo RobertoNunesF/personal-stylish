@@ -5,6 +5,7 @@ import { z } from "zod";
 const AnalyzeInput = z.object({
   imagePath: z.string().min(1),
   mimeType: z.string().min(1),
+  imageHash: z.string().regex(/^[0-9a-f]{64}$/).optional(),
 });
 
 const OutfitInput = z.object({
@@ -41,6 +42,18 @@ export const analyzeGarment = createServerFn({ method: "POST" })
     const { generateStructured } = await import("./ai.server");
 
     if (!data.imagePath.startsWith(`${userId}/`)) throw new Error("Caminho de imagem inválido.");
+
+    if (data.imageHash) {
+      const { data: existing } = await supabase
+        .from("garments")
+        .select("id, name")
+        .eq("image_hash", data.imageHash)
+        .maybeSingle();
+      if (existing) {
+        await supabase.storage.from("garments").remove([data.imagePath]);
+        throw new Error(`Essa foto já está no seu closet como "${existing.name}".`);
+      }
+    }
 
     const file = await supabase.storage.from("garments").download(data.imagePath);
     if (file.error || !file.data) throw new Error("Não conseguimos ler a foto enviada.");
@@ -101,6 +114,7 @@ export const analyzeGarment = createServerFn({ method: "POST" })
       .insert({
         user_id: userId,
         image_path: data.imagePath,
+        image_hash: data.imageHash ?? null,
         name: analysis.name.slice(0, 80),
         category: analysis.category,
         color: analysis.color,

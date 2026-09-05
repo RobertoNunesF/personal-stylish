@@ -1,0 +1,2 @@
+ALTER TABLE public.garments ADD COLUMN IF NOT EXISTS image_hash text;
+CREATE UNIQUE INDEX IF NOT EXISTS garments_user_image_hash_key ON public.garments (user_id, image_hash) WHERE image_hash IS NOT NULL;
