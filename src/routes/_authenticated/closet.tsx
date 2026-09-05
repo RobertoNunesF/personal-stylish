@@ -192,20 +192,22 @@ function ClosetPage() {
     const list = Array.from(files).slice(0, 6);
     setUploading(list.length);
     const seen = new Set<string>();
-    for (const file of list) {
+    for (const original of list) {
       try {
+        const file = await toSupportedImage(original);
         const hash = await hashFile(file);
         if (seen.has(hash)) throw new Error("Você selecionou a mesma foto mais de uma vez.");
         seen.add(hash);
-        const ext = file.name.split(".").pop()?.toLowerCase() ?? "jpg";
+        const ext = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : file.type === "image/gif" ? "gif" : "jpg";
         const path = `${user.id}/${crypto.randomUUID()}.${ext}`;
         const { error } = await supabase.storage.from("garments").upload(path, file, {
-          contentType: file.type || "image/jpeg",
+          contentType: file.type,
         });
         if (error) throw error;
         await analyze({
-          data: { imagePath: path, mimeType: file.type || "image/jpeg", imageHash: hash },
+          data: { imagePath: path, mimeType: file.type, imageHash: hash },
         });
+
         await qc.invalidateQueries({ queryKey: ["garments"] });
       } catch (error) {
         toast.error(error instanceof Error ? error.message : "Falha ao enviar a foto.");
