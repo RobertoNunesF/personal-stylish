@@ -104,6 +104,13 @@ export function useGarments() {
   });
 }
 
+async function hashFile(file: File) {
+  const digest = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
 function ClosetPage() {
   const { user } = useAuth();
   const qc = useQueryClient();
@@ -159,15 +166,21 @@ function ClosetPage() {
     if (!files || !user) return;
     const list = Array.from(files).slice(0, 6);
     setUploading(list.length);
+    const seen = new Set<string>();
     for (const file of list) {
       try {
+        const hash = await hashFile(file);
+        if (seen.has(hash)) throw new Error("Você selecionou a mesma foto mais de uma vez.");
+        seen.add(hash);
         const ext = file.name.split(".").pop()?.toLowerCase() ?? "jpg";
         const path = `${user.id}/${crypto.randomUUID()}.${ext}`;
         const { error } = await supabase.storage.from("garments").upload(path, file, {
           contentType: file.type || "image/jpeg",
         });
         if (error) throw error;
-        await analyze({ data: { imagePath: path, mimeType: file.type || "image/jpeg" } });
+        await analyze({
+          data: { imagePath: path, mimeType: file.type || "image/jpeg", imageHash: hash },
+        });
         await qc.invalidateQueries({ queryKey: ["garments"] });
       } catch (error) {
         toast.error(error instanceof Error ? error.message : "Falha ao enviar a foto.");
