@@ -104,12 +104,37 @@ export function useGarments() {
   });
 }
 
+const SUPPORTED = ["image/jpeg", "image/png", "image/gif", "image/webp"];
+
+/** Converte qualquer foto (inclusive HEIC do iPhone) para JPEG usando o navegador. */
+async function toSupportedImage(file: File): Promise<File> {
+  if (SUPPORTED.includes(file.type)) return file;
+  const bitmap = await createImageBitmap(file).catch(() => null);
+  if (!bitmap) {
+    throw new Error("Não conseguimos ler essa foto. Tente enviar em JPG ou PNG.");
+  }
+  const scale = Math.min(1, 2000 / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("Não conseguimos processar essa foto.");
+  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close?.();
+  const blob = await new Promise<Blob | null>((resolve) =>
+    canvas.toBlob(resolve, "image/jpeg", 0.9),
+  );
+  if (!blob) throw new Error("Não conseguimos converter essa foto.");
+  return new File([blob], `${file.name.replace(/\.[^.]+$/, "")}.jpg`, { type: "image/jpeg" });
+}
+
 async function hashFile(file: File) {
   const digest = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());
   return Array.from(new Uint8Array(digest))
     .map((b) => b.toString(16).padStart(2, "0"))
     .join("");
 }
+
 
 function ClosetPage() {
   const { user } = useAuth();
