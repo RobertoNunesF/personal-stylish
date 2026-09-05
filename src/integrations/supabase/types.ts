@@ -21,6 +21,7 @@ export type Database = {
           created_at: string
           fabric: string | null
           id: string
+          image_hash: string | null
           image_path: string
           name: string
           notes: string | null
@@ -35,6 +36,7 @@ export type Database = {
           created_at?: string
           fabric?: string | null
           id?: string
+          image_hash?: string | null
           image_path: string
           name?: string
           notes?: string | null
@@ -49,6 +51,7 @@ export type Database = {
           created_at?: string
           fabric?: string | null
           id?: string
+          image_hash?: string | null
           image_path?: string
           name?: string
           notes?: string | null
