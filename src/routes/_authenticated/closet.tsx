@@ -312,8 +312,8 @@ function ClosetPage() {
         </Button>
       </div>
       <p className="mt-3 max-w-xl text-sm text-muted-foreground">
-        Fotografe cada peça separadamente, em fundo neutro. A IA identifica cor, tecido, estampa e
-        ocasiões automaticamente.
+        Fotografe cada peça separadamente, em fundo neutro — ou arraste as fotos para qualquer
+        lugar desta página. A IA identifica cor, tecido, estampa e ocasiões automaticamente.
       </p>
       <input
         ref={inputRef}
