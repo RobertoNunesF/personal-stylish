@@ -106,10 +106,28 @@ export function useGarments() {
 
 const SUPPORTED = ["image/jpeg", "image/png", "image/gif", "image/webp"];
 
+function isHeic(file: File) {
+  return /heic|heif/i.test(file.type) || /\.(heic|heif)$/i.test(file.name);
+}
+
+/** Decodifica a foto no navegador; HEIC do iPhone passa por um conversor dedicado. */
+async function decode(file: File): Promise<ImageBitmap | null> {
+  if (!isHeic(file)) return await createImageBitmap(file).catch(() => null);
+  const direct = await createImageBitmap(file).catch(() => null);
+  if (direct) return direct;
+  try {
+    const { heicTo } = await import("heic-to");
+    const jpeg = await heicTo({ blob: file, type: "image/jpeg", quality: 0.9 });
+    return await createImageBitmap(jpeg);
+  } catch {
+    return null;
+  }
+}
+
 /** Converte qualquer foto (inclusive HEIC do iPhone) para JPEG usando o navegador. */
 async function toSupportedImage(file: File): Promise<File> {
-  if (SUPPORTED.includes(file.type)) return file;
-  const bitmap = await createImageBitmap(file).catch(() => null);
+  if (SUPPORTED.includes(file.type) && !isHeic(file)) return file;
+  const bitmap = await decode(file);
   if (!bitmap) {
     throw new Error("Não conseguimos ler essa foto. Tente enviar em JPG ou PNG.");
   }
@@ -127,6 +145,7 @@ async function toSupportedImage(file: File): Promise<File> {
   if (!blob) throw new Error("Não conseguimos converter essa foto.");
   return new File([blob], `${file.name.replace(/\.[^.]+$/, "")}.jpg`, { type: "image/jpeg" });
 }
+
 
 async function hashFile(file: File) {
   const digest = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());
@@ -242,7 +261,7 @@ function ClosetPage() {
       <input
         ref={inputRef}
         type="file"
-        accept="image/*"
+        accept="image/*,.heic,.heif"
         multiple
         className="hidden"
         onChange={(e) => onFiles(e.target.files)}
