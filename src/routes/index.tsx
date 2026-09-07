@@ -1,5 +1,7 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useEffect } from "react";
 import heroImage from "@/assets/hero-closet.jpg";
+import { useAuth } from "@/hooks/useAuth";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -40,6 +42,15 @@ const STEPS = [
 ];
 
 function Index() {
+  const { session, loading } = useAuth();
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    // Quando o login com Google retorna para a página inicial, a sessão já está
+    // salva — levar a pessoa direto para o closet em vez de mostrar a landing.
+    if (!loading && session) navigate({ to: "/closet", replace: true });
+  }, [loading, session, navigate]);
+
   return (
     <div className="min-h-screen">
       <header className="mx-auto flex max-w-6xl items-center justify-between px-6 py-6">
