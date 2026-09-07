@@ -261,7 +261,7 @@ function ClosetPage() {
       <input
         ref={inputRef}
         type="file"
-        accept="image/*"
+        accept="image/*,.heic,.heif"
         multiple
         className="hidden"
         onChange={(e) => onFiles(e.target.files)}
