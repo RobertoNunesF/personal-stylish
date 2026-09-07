@@ -166,6 +166,8 @@ function ClosetPage() {
   const [uploading, setUploading] = useState(0);
   const [category, setCategory] = useState("all");
   const [editing, setEditing] = useState<Garment | null>(null);
+  const [dragging, setDragging] = useState(false);
+  const dragDepth = useRef(0);
   const categories = Array.from(new Set(garments.map((garment) => garment.category))).sort();
   const visibleGarments =
     category === "all" ? garments : garments.filter((garment) => garment.category === category);
@@ -237,8 +239,63 @@ function ClosetPage() {
     if (inputRef.current) inputRef.current.value = "";
   }
 
+  function hasImageFiles(event: React.DragEvent) {
+    return Array.from(event.dataTransfer?.types ?? []).includes("Files");
+  }
+
+  function onDragEnter(event: React.DragEvent) {
+    if (!hasImageFiles(event)) return;
+    event.preventDefault();
+    dragDepth.current += 1;
+    setDragging(true);
+  }
+
+  function onDragOver(event: React.DragEvent) {
+    if (!hasImageFiles(event)) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = "copy";
+  }
+
+  function onDragLeave(event: React.DragEvent) {
+    if (!hasImageFiles(event)) return;
+    dragDepth.current = Math.max(0, dragDepth.current - 1);
+    if (dragDepth.current === 0) setDragging(false);
+  }
+
+  function onDrop(event: React.DragEvent) {
+    event.preventDefault();
+    dragDepth.current = 0;
+    setDragging(false);
+    const images = Array.from(event.dataTransfer?.files ?? []).filter(
+      (file) => file.type.startsWith("image/") || /\.(heic|heif)$/i.test(file.name),
+    );
+    if (images.length === 0) {
+      toast.error("Solte apenas arquivos de imagem.");
+      return;
+    }
+    const dt = new DataTransfer();
+    images.forEach((file) => dt.items.add(file));
+    void onFiles(dt.files);
+  }
+
   return (
-    <div>
+    <div
+      onDragEnter={onDragEnter}
+      onDragOver={onDragOver}
+      onDragLeave={onDragLeave}
+      onDrop={onDrop}
+      className="relative"
+    >
+      {dragging && (
+        <div className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center bg-background/85 backdrop-blur-sm">
+          <div className="rounded-sm border-2 border-dashed border-primary bg-background px-10 py-8 text-center">
+            <p className="font-display text-2xl">Solte as fotos aqui</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Até 6 imagens por vez — a IA cataloga cada peça.
+            </p>
+          </div>
+        </div>
+      )}
       <p className="eyebrow">guarda-roupa</p>
       <div className="mt-2 flex flex-wrap items-end justify-between gap-4">
         <h1 className="text-4xl sm:text-5xl">Meu closet</h1>
