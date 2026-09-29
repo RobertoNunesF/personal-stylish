@@ -33,6 +33,7 @@ function AuthenticatedLayout() {
   const tabs = [
     { to: "/closet", label: "Meu closet" },
     { to: "/looks", label: "Looks" },
+    { to: "/nota", label: "Nota" },
   ] as const;
 
   return (
