@@ -14,6 +14,7 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthenticatedClosetRouteImport } from './routes/_authenticated/closet'
 import { Route as AuthenticatedLooksRouteImport } from './routes/_authenticated/looks'
+import { Route as AuthenticatedNotaRouteImport } from './routes/_authenticated/nota'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -39,18 +40,25 @@ const AuthenticatedLooksRoute = AuthenticatedLooksRouteImport.update({
   path: '/looks',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedNotaRoute = AuthenticatedNotaRouteImport.update({
+  id: '/nota',
+  path: '/nota',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/closet': typeof AuthenticatedClosetRoute
   '/looks': typeof AuthenticatedLooksRoute
+  '/nota': typeof AuthenticatedNotaRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/closet': typeof AuthenticatedClosetRoute
   '/looks': typeof AuthenticatedLooksRoute
+  '/nota': typeof AuthenticatedNotaRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -59,12 +67,13 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/_authenticated/closet': typeof AuthenticatedClosetRoute
   '/_authenticated/looks': typeof AuthenticatedLooksRoute
+  '/_authenticated/nota': typeof AuthenticatedNotaRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/auth' | '/closet' | '/looks'
+  fullPaths: '/' | '/auth' | '/closet' | '/looks' | '/nota'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/auth' | '/closet' | '/looks'
+  to: '/' | '/auth' | '/closet' | '/looks' | '/nota'
   id:
     | '__root__'
     | '/'
@@ -72,6 +81,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/_authenticated/closet'
     | '/_authenticated/looks'
+    | '/_authenticated/nota'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -117,17 +127,26 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedLooksRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/nota': {
+      id: '/_authenticated/nota'
+      path: '/nota'
+      fullPath: '/nota'
+      preLoaderRoute: typeof AuthenticatedNotaRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
   }
 }
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedClosetRoute: typeof AuthenticatedClosetRoute
   AuthenticatedLooksRoute: typeof AuthenticatedLooksRoute
+  AuthenticatedNotaRoute: typeof AuthenticatedNotaRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedClosetRoute: AuthenticatedClosetRoute,
   AuthenticatedLooksRoute: AuthenticatedLooksRoute,
+  AuthenticatedNotaRoute: AuthenticatedNotaRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =
