@@ -122,12 +122,14 @@ function LooksPage() {
           <Button
             className="ml-auto"
             disabled={mutation.isPending || request.trim().length < 3}
-            onClick={() =>
-              mutation.mutate({
-                request: request.trim(),
-                preferences: preferences.trim() || undefined,
-              })
-            }
+            onClick={() => {
+              const prefs = preferences.trim();
+              mutation.mutate(
+                prefs
+                  ? { request: request.trim(), preferences: prefs }
+                  : { request: request.trim() },
+              );
+            }}
           >
             {mutation.isPending ? (
               <>
