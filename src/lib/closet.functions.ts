@@ -10,6 +10,7 @@ const AnalyzeInput = z.object({
 
 const OutfitInput = z.object({
   request: z.string().min(2).max(400),
+  preferences: z.string().trim().max(300).optional(),
 });
 
 const UpdateGarmentInput = z.object({
@@ -200,7 +201,7 @@ export const createOutfit = createServerFn({ method: "POST" })
           content: [
             {
               type: "input_text",
-              text: `Pedido: ${data.request}\n\nPeças disponíveis:\n${inventory}`,
+              text: `Pedido: ${data.request}${data.preferences ? `\n\nPreferência do usuário (priorize estas peças se existirem no closet e combinarem com a ocasião): ${data.preferences}` : ""}\n\nPeças disponíveis:\n${inventory}`,
             },
           ],
         },
