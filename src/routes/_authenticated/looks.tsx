@@ -52,6 +52,7 @@ function LooksPage() {
   const generate = useServerFn(createOutfit);
   const { data: garments = [] } = useGarments();
   const [request, setRequest] = useState("");
+  const [preferences, setPreferences] = useState("");
 
   const { data: outfits = [], isLoading } = useQuery({
     queryKey: ["outfits"],
@@ -66,9 +67,11 @@ function LooksPage() {
   });
 
   const mutation = useMutation({
-    mutationFn: (text: string) => generate({ data: { request: text } }),
+    mutationFn: (input: { request: string; preferences?: string }) =>
+      generate({ data: input }),
     onSuccess: () => {
       setRequest("");
+      setPreferences("");
       qc.invalidateQueries({ queryKey: ["outfits"] });
       toast.success("Look montado!");
     },
@@ -93,6 +96,19 @@ function LooksPage() {
           placeholder="Ex.: um look confortável para o estágio numa terça-feira quente"
           className="resize-none border-0 bg-transparent p-0 shadow-none focus-visible:ring-0"
         />
+        <div className="hairline mt-4 pt-4">
+          <label className="eyebrow" htmlFor="preferences">
+            quer usar alguma peça específica? (opcional)
+          </label>
+          <Textarea
+            id="preferences"
+            value={preferences}
+            onChange={(e) => setPreferences(e.target.value)}
+            rows={2}
+            placeholder="Ex.: quero usar o moletom cinza e a calça de linho"
+            className="mt-2 resize-none border-0 bg-transparent p-0 shadow-none focus-visible:ring-0"
+          />
+        </div>
         <div className="mt-4 flex flex-wrap items-center gap-2">
           {SUGGESTIONS.map((s) => (
             <button
@@ -106,7 +122,12 @@ function LooksPage() {
           <Button
             className="ml-auto"
             disabled={mutation.isPending || request.trim().length < 3}
-            onClick={() => mutation.mutate(request.trim())}
+            onClick={() =>
+              mutation.mutate({
+                request: request.trim(),
+                preferences: preferences.trim() || undefined,
+              })
+            }
           >
             {mutation.isPending ? (
               <>
