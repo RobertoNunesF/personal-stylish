@@ -125,7 +125,7 @@ async function decode(file: File): Promise<ImageBitmap | null> {
 }
 
 /** Converte qualquer foto (inclusive HEIC do iPhone) para JPEG usando o navegador. */
-async function toSupportedImage(file: File): Promise<File> {
+export async function toSupportedImage(file: File): Promise<File> {
   if (SUPPORTED.includes(file.type) && !isHeic(file)) return file;
   const bitmap = await decode(file);
   if (!bitmap) {

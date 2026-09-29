@@ -272,3 +272,64 @@ export const updateGarment = createServerFn({ method: "POST" })
     if (error) throw new Error(error.message);
     return row;
   });
+
+const RateInput = z.object({
+  imageDataUrl: z.string().regex(/^data:image\/(jpeg|png|webp|gif);base64,/).max(12_000_000),
+  context: z.string().trim().max(300).optional(),
+});
+
+/** Dá uma nota de 1 a 10 para a foto de um outfit, com dicas. */
+export const rateOutfit = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => RateInput.parse(input))
+  .handler(async ({ data }) => {
+    const { generateStructured } = await import("./ai.server");
+    const result = await generateStructured<{
+      score: number;
+      verdict: string;
+      strengths: string[];
+      improvements: string[];
+    }>({
+      schemaName: "outfit_rating",
+      schema: {
+        type: "object",
+        additionalProperties: false,
+        required: ["score", "verdict", "strengths", "improvements"],
+        properties: {
+          score: { type: "number" },
+          verdict: { type: "string" },
+          strengths: { type: "array", items: { type: "string" } },
+          improvements: { type: "array", items: { type: "string" } },
+        },
+      },
+      input: [
+        {
+          role: "system",
+          content: [
+            {
+              type: "input_text",
+              text:
+                "Você é um consultor de moda honesto e gentil. Avalie o outfit da foto em português do Brasil. Dê uma nota inteira de 1 a 10 (score), um veredito curto de uma frase, até 3 pontos fortes e de 2 a 4 dicas práticas e específicas para melhorar (troca de peças, cores, caimento, acessórios, calçados). Se a foto não mostrar uma roupa, dê nota 1 e explique no veredito.",
+            },
+          ],
+        },
+        {
+          role: "user",
+          content: [
+            {
+              type: "input_text",
+              text: data.context ? `Ocasião/contexto: ${data.context}` : "Sem contexto informado.",
+            },
+            { type: "input_image", image_url: data.imageDataUrl },
+          ],
+        },
+      ],
+    });
+    const score = Math.min(10, Math.max(1, Math.round(Number(result.score) || 1)));
+    return {
+      score,
+      verdict: result.verdict,
+      strengths: (result.strengths ?? []).slice(0, 3),
+      improvements: (result.improvements ?? []).slice(0, 4),
+    };
+  });
