@@ -4,7 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { createOutfit } from "@/lib/closet.functions";
+import { createOutfit, suggestOutfits } from "@/lib/closet.functions";
 import { useGarments } from "./closet";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -78,6 +78,16 @@ function LooksPage() {
     onError: (e: Error) => toast.error(e.message),
   });
 
+  const suggestFn = useServerFn(suggestOutfits);
+  const suggest = useMutation({
+    mutationFn: () => suggestFn(),
+    onSuccess: (r) => {
+      qc.invalidateQueries({ queryKey: ["outfits"] });
+      toast.success(`${r.count} looks sugeridos!`);
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
   const byId = new Map(garments.map((g) => [g.id, g]));
 
   return (
@@ -87,6 +97,22 @@ function LooksPage() {
       <p className="mt-3 max-w-xl text-sm text-muted-foreground">
         Diga a ocasião e a IA combina apenas as peças que estão no seu closet.
       </p>
+
+      <div className="mt-6 flex flex-col gap-3 rounded-sm border border-border bg-secondary/40 p-5 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <p className="eyebrow">sem ideia?</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Receba 3 looks sugeridos a partir do seu closet, com calçados incluídos.
+          </p>
+        </div>
+        <Button variant="outline" disabled={suggest.isPending} onClick={() => suggest.mutate()}>
+          {suggest.isPending ? (
+            <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Sugerindo</>
+          ) : (
+            <><Sparkles className="mr-2 h-4 w-4" /> Sugerir looks</>
+          )}
+        </Button>
+      </div>
 
       <div className="mt-6 rounded-sm border border-border bg-card p-5">
         <Textarea

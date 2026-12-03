@@ -90,7 +90,7 @@ export const analyzeGarment = createServerFn({ method: "POST" })
           name: { type: "string" },
           category: {
             type: "string",
-            enum: ["camiseta", "camisa", "blusa", "moletom", "tricot", "jaqueta", "blazer", "vestido", "calca", "bermuda", "saia", "sapato", "tenis", "bolsa", "acessorio", "outro"],
+            enum: ["camiseta", "camisa", "blusa", "moletom", "tricot", "jaqueta", "blazer", "vestido", "calca", "bermuda", "saia", "sapato", "tenis", "sandalia", "bota", "chinelo", "bolsa", "acessorio", "outro"],
           },
           color: { type: "string" },
           pattern: { type: "string" },
@@ -107,7 +107,7 @@ export const analyzeGarment = createServerFn({ method: "POST" })
           content: [
             {
               type: "input_text",
-              text: "Você é um consultor de moda. Analise a peça de roupa da foto e descreva em português do Brasil. O nome deve ser curto (ex.: 'Camisa de linho branca'). Em occasions, use rótulos curtos como trabalho, estágio, faculdade, casual, festa, academia, encontro.",
+              text: "Você é um consultor de moda. Analise a peça de roupa da foto e descreva em português do Brasil. Calçados (tênis, sapatos, sandálias, botas, chinelos) devem usar a categoria de calçado correspondente. O nome deve ser curto (ex.: 'Camisa de linho branca'). Em occasions, use rótulos curtos como trabalho, estágio, faculdade, casual, festa, academia, encontro.",
             },
           ],
         },
@@ -332,4 +332,69 @@ export const rateOutfit = createServerFn({ method: "POST" })
       strengths: (result.strengths ?? []).slice(0, 3),
       improvements: (result.improvements ?? []).slice(0, 4),
     };
+  });
+
+/** Sugere até 3 looks automaticamente com base no closet. */
+export const suggestOutfits = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { supabase, userId } = context;
+    const { generateStructured } = await import("./ai.server");
+    const { data: garments, error } = await supabase
+      .from("garments")
+      .select("id, name, category, color, pattern, fabric, season, occasions");
+    if (error) throw new Error(error.message);
+    if (!garments || garments.length < 2) {
+      throw new Error("Adicione ao menos 2 peças ao closet para receber sugestões.");
+    }
+    const inventory = garments
+      .map((g) => `- id:${g.id} | ${g.name} | categoria:${g.category} | cor:${g.color ?? "-"} | estação:${g.season ?? "-"} | ocasiões:${(g.occasions ?? []).join(", ")}`)
+      .join("\n");
+    const result = await generateStructured<{
+      looks: { occasion: string; title: string; description: string; styling_tips: string; garment_ids: string[] }[];
+    }>({
+      schemaName: "outfit_suggestions",
+      schema: {
+        type: "object",
+        additionalProperties: false,
+        required: ["looks"],
+        properties: {
+          looks: {
+            type: "array",
+            items: {
+              type: "object",
+              additionalProperties: false,
+              required: ["occasion", "title", "description", "styling_tips", "garment_ids"],
+              properties: {
+                occasion: { type: "string" },
+                title: { type: "string" },
+                description: { type: "string" },
+                styling_tips: { type: "string" },
+                garment_ids: { type: "array", items: { type: "string" } },
+              },
+            },
+          },
+        },
+      },
+      input: [
+        { role: "system", content: [{ type: "input_text", text: "Você é um stylist pessoal. Sugira 3 looks variados (ocasiões diferentes, ex.: trabalho, faculdade, casual, noite) usando SOMENTE as peças listadas. Cada look: 2 a 5 peças coerentes, incluindo um calçado quando houver no closet. Em garment_ids use exatamente os ids listados. Em occasion, um rótulo curto. Português do Brasil, tom editorial." }] },
+        { role: "user", content: [{ type: "input_text", text: `Peças disponíveis:\n${inventory}` }] },
+      ],
+    });
+    const valid = new Set(garments.map((g) => g.id));
+    const rows = (result.looks ?? [])
+      .slice(0, 3)
+      .map((l) => ({
+        user_id: userId,
+        title: l.title.slice(0, 120),
+        request: `Sugestão: ${l.occasion}`.slice(0, 400),
+        description: l.description,
+        styling_tips: l.styling_tips,
+        garment_ids: l.garment_ids.filter((id) => valid.has(id)),
+      }))
+      .filter((r) => r.garment_ids.length >= 2);
+    if (rows.length === 0) throw new Error("A IA não conseguiu sugerir looks com as peças atuais.");
+    const { error: insertError } = await supabase.from("outfits").insert(rows);
+    if (insertError) throw new Error(insertError.message);
+    return { count: rows.length };
   });
