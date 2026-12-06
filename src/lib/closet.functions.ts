@@ -347,6 +347,13 @@ export const suggestOutfits = createServerFn({ method: "POST" })
     if (!garments || garments.length < 2) {
       throw new Error("Adicione ao menos 2 peças ao closet para receber sugestões.");
     }
+    const { data: pastOutfits } = await supabase.from("outfits").select("garment_ids");
+    const keyOf = (ids: string[]) => [...ids].sort().join(",");
+    const seen = new Set((pastOutfits ?? []).map((o) => keyOf(o.garment_ids ?? [])));
+    const pastText = (pastOutfits ?? [])
+      .slice(0, 40)
+      .map((o) => `- ${(o.garment_ids ?? []).join(", ")}`)
+      .join("\n");
     const inventory = garments
       .map((g) => `- id:${g.id} | ${g.name} | categoria:${g.category} | cor:${g.color ?? "-"} | estação:${g.season ?? "-"} | ocasiões:${(g.occasions ?? []).join(", ")}`)
       .join("\n");
@@ -378,7 +385,7 @@ export const suggestOutfits = createServerFn({ method: "POST" })
       },
       input: [
         { role: "system", content: [{ type: "input_text", text: "Você é um stylist pessoal. Sugira 3 looks variados (ocasiões diferentes, ex.: trabalho, faculdade, casual, noite) usando SOMENTE as peças listadas. Cada look: 2 a 5 peças coerentes, incluindo um calçado quando houver no closet. Em garment_ids use exatamente os ids listados. Em occasion, um rótulo curto. Português do Brasil, tom editorial." }] },
-        { role: "user", content: [{ type: "input_text", text: `Peças disponíveis:\n${inventory}` }] },
+        { role: "user", content: [{ type: "input_text", text: `Peças disponíveis:\n${inventory}${pastText ? `\n\nCombinações já usadas (NÃO repita nenhuma destas, crie combinações diferentes):\n${pastText}` : ""}` }] },
       ],
     });
     const valid = new Set(garments.map((g) => g.id));
@@ -392,8 +399,14 @@ export const suggestOutfits = createServerFn({ method: "POST" })
         styling_tips: l.styling_tips,
         garment_ids: l.garment_ids.filter((id) => valid.has(id)),
       }))
-      .filter((r) => r.garment_ids.length >= 2);
-    if (rows.length === 0) throw new Error("A IA não conseguiu sugerir looks com as peças atuais.");
+      .filter((r) => {
+        if (r.garment_ids.length < 2) return false;
+        const k = keyOf(r.garment_ids);
+        if (seen.has(k)) return false;
+        seen.add(k);
+        return true;
+      });
+    if (rows.length === 0) throw new Error("Não há novas combinações para sugerir. Adicione mais peças ao closet.");
     const { error: insertError } = await supabase.from("outfits").insert(rows);
     if (insertError) throw new Error(insertError.message);
     return { count: rows.length };

@@ -53,6 +53,7 @@ function LooksPage() {
   const { data: garments = [] } = useGarments();
   const [request, setRequest] = useState("");
   const [preferences, setPreferences] = useState("");
+  const [tab, setTab] = useState<"pedidos" | "sugeridos">("pedidos");
 
   const { data: outfits = [], isLoading } = useQuery({
     queryKey: ["outfits"],
@@ -83,11 +84,14 @@ function LooksPage() {
     mutationFn: () => suggestFn(),
     onSuccess: (r) => {
       qc.invalidateQueries({ queryKey: ["outfits"] });
+      setTab("sugeridos");
       toast.success(`${r.count} looks sugeridos!`);
     },
     onError: (e: Error) => toast.error(e.message),
   });
 
+  const isSuggested = (o: Outfit) => o.request.startsWith("Sugestão:");
+  const shown = outfits.filter((o) => (tab === "sugeridos" ? isSuggested(o) : !isSuggested(o)));
   const byId = new Map(garments.map((g) => [g.id, g]));
 
   return (
@@ -170,15 +174,30 @@ function LooksPage() {
         </div>
       </div>
 
-      <div className="hairline mt-10 space-y-12 pt-10">
+      <div className="mt-10 flex gap-6 border-b border-border" role="tablist">
+        {([["pedidos", "Looks pedidos"], ["sugeridos", "Looks sugeridos"]] as const).map(([k, label]) => (
+          <button
+            key={k}
+            role="tab"
+            aria-selected={tab === k}
+            onClick={() => setTab(k)}
+            className={`-mb-px border-b-2 pb-2 text-sm transition-colors ${tab === k ? "border-foreground text-foreground" : "border-transparent text-muted-foreground"}`}
+          >
+            {label} ({outfits.filter((o) => (k === "sugeridos" ? isSuggested(o) : !isSuggested(o))).length})
+          </button>
+        ))}
+      </div>
+      <div className="mt-8 space-y-12">
         {isLoading ? (
           <p className="text-sm text-muted-foreground">Carregando looks...</p>
-        ) : outfits.length === 0 ? (
+        ) : shown.length === 0 ? (
           <p className="text-sm text-muted-foreground">
-            Nenhum look ainda. Faça seu primeiro pedido acima.
+            {tab === "sugeridos"
+              ? "Nenhuma sugestão ainda. Toque em \"Sugerir looks\"."
+              : "Nenhum look ainda. Faça seu primeiro pedido acima."}
           </p>
         ) : (
-          outfits.map((o) => (
+          shown.map((o) => (
             <article key={o.id}>
               <p className="eyebrow">{o.request}</p>
               <h2 className="mt-1 text-3xl">{o.title}</h2>
