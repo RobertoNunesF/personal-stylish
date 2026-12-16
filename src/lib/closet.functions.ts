@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireOwner } from "@/lib/owner-middleware";
 import { z } from "zod";
+import { appendForecast } from "@/lib/weather";
 
 // Formato exato gerado no envio: <id do usuário>/<uuid>.<extensão>. Barra "../" e subpastas.
 const IMAGE_PATH = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\.(?:jpg|png|webp|gif)$/;
@@ -11,7 +12,12 @@ const AnalyzeInput = z.object({
   imageHash: z.string().regex(/^[0-9a-f]{64}$/).optional(),
 });
 
-const OutfitInput = z.object({
+const WeatherInput = z.object({
+  city: z.string().trim().min(2).max(80),
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+});
+
+const OutfitInput = WeatherInput.extend({
   request: z.string().min(2).max(400),
   preferences: z.string().trim().max(300).optional(),
 });
@@ -32,6 +38,11 @@ const UpdateGarmentInput = z.object({
 function dbError(error: { code?: string; message: string }): Error {
   console.error(`[banco] ${error.code ?? "?"}: ${error.message}`);
   return new Error("Não foi possível acessar seus dados. Tente de novo.");
+}
+
+/** Junta a justificativa do clima à descrição do look. */
+function withNote(look: { description: string; weather_note?: string }): string {
+  return [look.description, look.weather_note].filter(Boolean).join(" ");
 }
 
 function parseInput<S extends z.ZodTypeAny>(schema: S, input: unknown): z.output<S> {
@@ -185,7 +196,12 @@ export const createOutfit = createServerFn({ method: "POST" })
       )
       .join("\n");
 
+    const { getForecast } = await import("./weather.server");
+    const { forecast, advice, warning } = await getForecast(data.city, data.date);
+    const note = forecast ? { weather_note: { type: "string" } } : {};
+
     const look = await generateStructured<{
+      weather_note?: string;
       title: string;
       description: string;
       styling_tips: string;
@@ -196,12 +212,13 @@ export const createOutfit = createServerFn({ method: "POST" })
         type: "object",
         additionalProperties: false,
         properties: {
+          ...note,
           title: { type: "string" },
           description: { type: "string" },
           styling_tips: { type: "string" },
           garment_ids: { type: "array", items: { type: "string" } },
         },
-        required: ["title", "description", "styling_tips", "garment_ids"],
+        required: [...Object.keys(note), "title", "description", "styling_tips", "garment_ids"],
       },
       input: [
         {
@@ -209,7 +226,7 @@ export const createOutfit = createServerFn({ method: "POST" })
           content: [
             {
               type: "input_text",
-              text: "Você é um stylist pessoal. Monte um look usando SOMENTE as peças listadas do guarda-roupa do usuário, escolhendo entre 2 e 5 peças coerentes (uma parte de cima, uma de baixo ou vestido, calçado e no máximo um acessório). Em garment_ids devolva exatamente os ids das peças escolhidas, sem inventar ids. Escreva em português do Brasil, tom editorial e direto.",
+              text: "Você é um stylist pessoal. Monte um look usando SOMENTE as peças listadas do guarda-roupa do usuário, escolhendo entre 2 e 5 peças coerentes (uma parte de cima, uma de baixo ou vestido, calçado e no máximo um acessório). Em garment_ids devolva exatamente os ids das peças escolhidas, sem inventar ids. Escreva em português do Brasil, tom editorial e direto. Se houver previsão do tempo, siga as regras de clima ao escolher as peças e explique em weather_note, em uma frase, por que o look funciona nesse clima. Se o pedido citar outro clima, siga o pedido.",
             },
           ],
         },
@@ -218,7 +235,7 @@ export const createOutfit = createServerFn({ method: "POST" })
           content: [
             {
               type: "input_text",
-              text: `Pedido: ${data.request}${data.preferences ? `\n\nPreferência do usuário (priorize estas peças se existirem no closet e combinarem com a ocasião): ${data.preferences}` : ""}\n\nPeças disponíveis:\n${inventory}`,
+              text: `Pedido: ${data.request}${data.preferences ? `\n\nPreferência do usuário (priorize estas peças se existirem no closet e combinarem com a ocasião): ${data.preferences}` : ""}${forecast ? `\n\nPrevisão do tempo: ${forecast}\nRegras de clima: ${advice}` : ""}\n\nPeças disponíveis:\n${inventory}`,
             },
           ],
         },
@@ -235,7 +252,7 @@ export const createOutfit = createServerFn({ method: "POST" })
         user_id: userId,
         title: look.title.slice(0, 120),
         request: data.request,
-        description: look.description,
+        description: appendForecast(withNote(look), forecast),
         styling_tips: look.styling_tips,
         garment_ids: ids,
       })
@@ -243,7 +260,7 @@ export const createOutfit = createServerFn({ method: "POST" })
       .single();
 
     if (insertError) throw dbError(insertError);
-    return row;
+    return { id: row.id, warning };
   });
 
 /** Remove uma peça e sua foto. */
@@ -354,7 +371,8 @@ export const rateOutfit = createServerFn({ method: "POST" })
 /** Sugere até 3 looks automaticamente com base no closet. */
 export const suggestOutfits = createServerFn({ method: "POST" })
   .middleware([requireOwner])
-  .handler(async ({ context }) => {
+  .inputValidator((input: unknown) => parseInput(WeatherInput, input))
+  .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     const { generateStructured } = await import("./ai.server");
     const { data: garments, error } = await supabase
@@ -372,10 +390,13 @@ export const suggestOutfits = createServerFn({ method: "POST" })
       .map((o) => `- ${(o.garment_ids ?? []).join(", ")}`)
       .join("\n");
     const inventory = garments
-      .map((g) => `- id:${g.id} | ${g.name} | categoria:${g.category} | cor:${g.color ?? "-"} | estação:${g.season ?? "-"} | ocasiões:${(g.occasions ?? []).join(", ")}`)
+      .map((g) => `- id:${g.id} | ${g.name} | categoria:${g.category} | cor:${g.color ?? "-"} | tecido:${g.fabric ?? "-"} | estação:${g.season ?? "-"} | ocasiões:${(g.occasions ?? []).join(", ")}`)
       .join("\n");
+    const { getForecast } = await import("./weather.server");
+    const { forecast, advice, warning } = await getForecast(data.city, data.date);
+    const note = forecast ? { weather_note: { type: "string" } } : {};
     const result = await generateStructured<{
-      looks: { occasion: string; title: string; description: string; styling_tips: string; garment_ids: string[] }[];
+      looks: { weather_note?: string; occasion: string; title: string; description: string; styling_tips: string; garment_ids: string[] }[];
     }>({
       schemaName: "outfit_suggestions",
       schema: {
@@ -388,8 +409,9 @@ export const suggestOutfits = createServerFn({ method: "POST" })
             items: {
               type: "object",
               additionalProperties: false,
-              required: ["occasion", "title", "description", "styling_tips", "garment_ids"],
+              required: [...Object.keys(note), "occasion", "title", "description", "styling_tips", "garment_ids"],
               properties: {
+                ...note,
                 occasion: { type: "string" },
                 title: { type: "string" },
                 description: { type: "string" },
@@ -401,8 +423,8 @@ export const suggestOutfits = createServerFn({ method: "POST" })
         },
       },
       input: [
-        { role: "system", content: [{ type: "input_text", text: "Você é um stylist pessoal. Sugira 3 looks variados (ocasiões diferentes, ex.: trabalho, faculdade, casual, noite) usando SOMENTE as peças listadas. Cada look: 2 a 5 peças coerentes, incluindo um calçado quando houver no closet. Em garment_ids use exatamente os ids listados. Em occasion, um rótulo curto. Português do Brasil, tom editorial." }] },
-        { role: "user", content: [{ type: "input_text", text: `Peças disponíveis:\n${inventory}${pastText ? `\n\nCombinações já usadas (NÃO repita nenhuma destas, crie combinações diferentes):\n${pastText}` : ""}` }] },
+        { role: "system", content: [{ type: "input_text", text: "Você é um stylist pessoal. Sugira 3 looks variados (ocasiões diferentes, ex.: trabalho, faculdade, casual, noite) usando SOMENTE as peças listadas. Cada look: 2 a 5 peças coerentes, incluindo um calçado quando houver no closet. Em garment_ids use exatamente os ids listados. Em occasion, um rótulo curto. Português do Brasil, tom editorial. Se houver previsão do tempo, siga as regras de clima ao escolher as peças e explique em weather_note, em uma frase, por que o look funciona nesse clima. Se o pedido citar outro clima, siga o pedido." }] },
+        { role: "user", content: [{ type: "input_text", text: `${forecast ? `Previsão do tempo: ${forecast}\nRegras de clima: ${advice}\n\n` : ""}Peças disponíveis:\n${inventory}${pastText ? `\n\nCombinações já usadas (NÃO repita nenhuma destas, crie combinações diferentes):\n${pastText}` : ""}` }] },
       ],
     });
     const valid = new Set(garments.map((g) => g.id));
@@ -412,7 +434,7 @@ export const suggestOutfits = createServerFn({ method: "POST" })
         user_id: userId,
         title: l.title.slice(0, 120),
         request: `Sugestão: ${l.occasion}`.slice(0, 400),
-        description: l.description,
+        description: appendForecast(withNote(l), forecast),
         styling_tips: l.styling_tips,
         garment_ids: l.garment_ids.filter((id) => valid.has(id)),
       }))
@@ -426,5 +448,5 @@ export const suggestOutfits = createServerFn({ method: "POST" })
     if (rows.length === 0) throw new Error("Não há novas combinações para sugerir. Adicione mais peças ao closet.");
     const { error: insertError } = await supabase.from("outfits").insert(rows);
     if (insertError) throw dbError(insertError);
-    return { count: rows.length };
+    return { count: rows.length, warning };
   });
