@@ -1,11 +1,16 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { analyzeGarment, deleteGarment, updateGarment } from "@/lib/closet.functions";
+import {
+  analyzeGarment,
+  deleteGarment,
+  replaceGarmentPhoto,
+  updateGarment,
+} from "@/lib/closet.functions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -18,7 +23,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Trash2, Plus, Loader2, Pencil } from "lucide-react";
+import { Camera, Trash2, Plus, Loader2, Pencil } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/closet")({
   head: () => ({
@@ -49,6 +54,13 @@ type Garment = {
   occasions: string[];
   notes: string | null;
   image_path: string;
+};
+
+type PhotoSwap = {
+  garment: Garment & { url: string };
+  file: File;
+  hash: string;
+  preview: string;
 };
 
 type GarmentUpdate = {
@@ -155,6 +167,11 @@ export async function toSupportedImage(file: File): Promise<File> {
 }
 
 
+function photoExtension(file: File) {
+  const extensions: Record<string, string> = { "image/png": "png", "image/webp": "webp", "image/gif": "gif" };
+  return extensions[file.type] ?? "jpg";
+}
+
 async function hashFile(file: File) {
   const digest = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());
   return Array.from(new Uint8Array(digest))
@@ -174,6 +191,10 @@ function ClosetPage() {
   const [uploading, setUploading] = useState(0);
   const [category, setCategory] = useState("all");
   const [editing, setEditing] = useState<Garment | null>(null);
+  const replace = useServerFn(replaceGarmentPhoto);
+  const photoRef = useRef<HTMLInputElement>(null);
+  const photoTarget = useRef<(Garment & { url: string }) | null>(null);
+  const [swap, setSwap] = useState<PhotoSwap | null>(null);
   const [dragging, setDragging] = useState(false);
   const dragDepth = useRef(0);
   const categories = Array.from(new Set(garments.map((garment) => garment.category))).sort();
@@ -192,6 +213,48 @@ function ClosetPage() {
       await qc.invalidateQueries({ queryKey: ["garments"] });
       setEditing(null);
       toast.success("Informações da peça atualizadas.");
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  // Libera a prévia da memória quando a troca termina ou é cancelada.
+  const preview = swap?.preview;
+  useEffect(() => {
+    if (!preview) return;
+    return () => URL.revokeObjectURL(preview);
+  }, [preview]);
+
+  async function onPhotoChosen(original: File | undefined) {
+    const garment = photoTarget.current;
+    if (photoRef.current) photoRef.current.value = "";
+    if (!original || !garment) return;
+    try {
+      const file = await toSupportedImage(original);
+      setSwap({
+        garment,
+        file,
+        hash: await hashFile(original),
+        preview: URL.createObjectURL(file),
+      });
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Não conseguimos ler essa foto.");
+    }
+  }
+
+  const swapMutation = useMutation({
+    mutationFn: async ({ garment, file, hash }: PhotoSwap) => {
+      if (!user) throw new Error("Sua sessão expirou. Entre de novo.");
+      const path = `${user.id}/${crypto.randomUUID()}.${photoExtension(file)}`;
+      const { error } = await supabase.storage
+        .from("garments")
+        .upload(path, file, { contentType: file.type });
+      if (error) throw new Error("Não foi possível enviar a foto. Tente de novo.");
+      await replace({ data: { id: garment.id, imagePath: path, imageHash: hash } });
+    },
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: ["garments"] });
+      setSwap(null);
+      toast.success("Foto trocada.");
     },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -228,8 +291,7 @@ function ClosetPage() {
         const hash = await hashFile(original);
         if (seen.has(hash)) throw new Error("Você selecionou a mesma foto mais de uma vez.");
         seen.add(hash);
-        const ext = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : file.type === "image/gif" ? "gif" : "jpg";
-        const path = `${user.id}/${crypto.randomUUID()}.${ext}`;
+        const path = `${user.id}/${crypto.randomUUID()}.${photoExtension(file)}`;
         const { error } = await supabase.storage.from("garments").upload(path, file, {
           contentType: file.type,
         });
@@ -332,6 +394,14 @@ function ClosetPage() {
         className="hidden"
         onChange={(e) => onFiles(e.target.files)}
       />
+      <input
+        ref={photoRef}
+        type="file"
+        accept="image/*,.heic,.heif"
+        className="hidden"
+        aria-label="Nova foto da peça"
+        onChange={(e) => void onPhotoChosen(e.target.files?.[0])}
+      />
 
       <div className="hairline mt-8 pt-8">
         {isLoading ? (
@@ -368,6 +438,18 @@ function ClosetPage() {
                     />
                   ) : null}
                   <div className="absolute right-2 top-2 flex gap-1 opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
+                    <Button
+                      size="icon"
+                      variant="secondary"
+                      onClick={() => {
+                        photoTarget.current = g;
+                        photoRef.current?.click();
+                      }}
+                      aria-label={`Trocar foto de ${g.name}`}
+                      title="Trocar foto"
+                    >
+                      <Camera className="h-4 w-4" />
+                    </Button>
                     <Button size="icon" variant="secondary" onClick={() => setEditing(g)} aria-label={`Editar ${g.name}`}>
                       <Pencil className="h-4 w-4" />
                     </Button>
@@ -388,6 +470,40 @@ function ClosetPage() {
           </>
         )}
       </div>
+
+      <Dialog
+        open={swap !== null}
+        onOpenChange={(open) => !open && !swapMutation.isPending && setSwap(null)}
+      >
+        <DialogContent className="max-h-[90vh] w-[calc(100%-2rem)] overflow-y-auto rounded-sm sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="font-display text-2xl">Trocar foto</DialogTitle>
+            <DialogDescription>
+              {swap?.garment.name}. Os dados e os looks continuam iguais; a foto atual será apagada.
+            </DialogDescription>
+          </DialogHeader>
+          {swap ? (
+            <div className="grid grid-cols-2 gap-3">
+              {([["Atual", swap.garment.url], ["Nova", swap.preview]] as const).map(([label, src]) => (
+                <figure key={label}>
+                  <div className="aspect-3/4 overflow-hidden bg-secondary">
+                    {src ? <img src={src} alt={`Foto ${label.toLowerCase()}`} className="h-full w-full object-cover" /> : null}
+                  </div>
+                  <figcaption className="eyebrow mt-2">{label}</figcaption>
+                </figure>
+              ))}
+            </div>
+          ) : null}
+          <DialogFooter className="gap-2">
+            <Button variant="outline" disabled={swapMutation.isPending} onClick={() => setSwap(null)}>
+              Cancelar
+            </Button>
+            <Button disabled={swapMutation.isPending} onClick={() => swap && swapMutation.mutate(swap)}>
+              {swapMutation.isPending ? "Trocando..." : "Usar a nova"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={editing !== null} onOpenChange={(open) => !open && setEditing(null)}>
         <DialogContent className="max-h-[90vh] w-[calc(100%-2rem)] overflow-y-auto rounded-sm sm:max-w-lg">

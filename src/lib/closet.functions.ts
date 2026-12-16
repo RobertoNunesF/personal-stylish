@@ -283,6 +283,61 @@ export const deleteGarment = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+const ReplacePhotoInput = z.object({
+  id: z.string().uuid(),
+  imagePath: z.string().max(100).regex(IMAGE_PATH),
+  imageHash: z.string().regex(/^[0-9a-f]{64}$/),
+});
+
+/** Troca só a foto da peça: dados e looks continuam os mesmos, sem chamar a IA. */
+export const replaceGarmentPhoto = createServerFn({ method: "POST" })
+  .middleware([requireOwner])
+  .inputValidator((input: unknown) => parseInput(ReplacePhotoInput, input))
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    if (!data.imagePath.startsWith(`${userId}/`)) throw new Error("Caminho de imagem inválido.");
+    const bucket = supabase.storage.from("garments");
+    // Em qualquer falha, não deixa a foto recém-enviada sobrando no armazenamento.
+    const fail = async (error: Error) => {
+      await bucket.remove([data.imagePath]);
+      return error;
+    };
+
+    const { data: garment, error: readError } = await supabase
+      .from("garments")
+      .select("image_path")
+      .eq("id", data.id)
+      .maybeSingle();
+    if (readError) throw await fail(dbError(readError));
+    if (!garment) throw await fail(new Error("Peça não encontrada."));
+    if (garment.image_path === data.imagePath) throw new Error("Envie uma foto nova.");
+
+    const { data: duplicate, error: duplicateError } = await supabase
+      .from("garments")
+      .select("name")
+      .eq("image_hash", data.imageHash)
+      .neq("id", data.id)
+      .maybeSingle();
+    if (duplicateError) throw await fail(dbError(duplicateError));
+    if (duplicate) throw await fail(new Error(`Essa foto já é da peça "${duplicate.name}".`));
+
+    const uploaded = await bucket.exists(data.imagePath);
+    if (!uploaded.data) throw new Error("Não conseguimos ler a foto enviada.");
+
+    const { data: updated, error } = await supabase
+      .from("garments")
+      .update({ image_path: data.imagePath, image_hash: data.imageHash })
+      .eq("id", data.id)
+      .select("id")
+      .maybeSingle();
+    if (error) throw await fail(dbError(error));
+    if (!updated) throw await fail(new Error("Peça não encontrada."));
+
+    const { error: removeError } = await bucket.remove([garment.image_path]);
+    if (removeError) console.error(`[fotos] antiga não removida: ${removeError.message}`);
+    return { ok: true };
+  });
+
 /** Salva correções feitas pelo usuário nos dados identificados pela IA. */
 export const updateGarment = createServerFn({ method: "POST" })
   .middleware([requireOwner])
