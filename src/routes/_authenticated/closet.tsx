@@ -119,7 +119,7 @@ async function decode(file: File): Promise<ImageBitmap | null> {
   const direct = await createImageBitmap(file).catch(() => null);
   if (direct) return direct;
   try {
-    const { heicTo } = await import("heic-to");
+    const { heicTo } = await import("heic-to/csp");
     const jpeg = await heicTo({ blob: file, type: "image/jpeg", quality: 0.9 });
     return await createImageBitmap(jpeg);
   } catch {

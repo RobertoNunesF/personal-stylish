@@ -1,6 +1,7 @@
 import { createStart, createCsrfMiddleware, createMiddleware } from "@tanstack/react-start";
 
 import { renderErrorPage } from "./lib/error-page";
+import { buildCsp, createNonce } from "./lib/security-headers";
 import { attachSupabaseAuth } from "@/integrations/supabase/auth-attacher";
 
 const errorMiddleware = createMiddleware().server(async ({ next }) => {
@@ -18,6 +19,17 @@ const errorMiddleware = createMiddleware().server(async ({ next }) => {
   }
 });
 
+// Gera um nonce por requisição: só os scripts emitidos por este servidor rodam na página.
+const cspMiddleware = createMiddleware().server(async ({ next }) => {
+  const nonce = createNonce();
+  const result = await next({ context: { nonce } });
+  const supabaseUrl = process.env["SUPABASE_URL"];
+  if (import.meta.env.PROD && supabaseUrl) {
+    result.response.headers.set("Content-Security-Policy", buildCsp(nonce, supabaseUrl));
+  }
+  return result;
+});
+
 // Start installs this automatically when src/start.ts is absent; defining the
 // file opts out, so re-add it explicitly to keep server functions protected
 // from cross-site requests.
@@ -27,5 +39,5 @@ const csrfMiddleware = createCsrfMiddleware({
 
 export const startInstance = createStart(() => ({
   functionMiddleware: [attachSupabaseAuth],
-  requestMiddleware: [errorMiddleware, csrfMiddleware],
+  requestMiddleware: [errorMiddleware, cspMiddleware, csrfMiddleware],
 }));
