@@ -11,6 +11,15 @@ import {
   replaceGarmentPhoto,
   updateGarment,
 } from "@/lib/closet.functions";
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -194,6 +203,7 @@ function ClosetPage() {
   const replace = useServerFn(replaceGarmentPhoto);
   const photoRef = useRef<HTMLInputElement>(null);
   const photoTarget = useRef<(Garment & { url: string }) | null>(null);
+  const [removing, setRemoving] = useState<(Garment & { url: string }) | null>(null);
   const [swap, setSwap] = useState<PhotoSwap | null>(null);
   const [dragging, setDragging] = useState(false);
   const dragDepth = useRef(0);
@@ -203,7 +213,11 @@ function ClosetPage() {
 
   const removeMutation = useMutation({
     mutationFn: (id: string) => remove({ data: { id } }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["garments"] }),
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: ["garments"] });
+      setRemoving(null);
+      toast.success("Peça excluída.");
+    },
     onError: (e: Error) => toast.error(e.message),
   });
 
@@ -453,7 +467,7 @@ function ClosetPage() {
                     <Button size="icon" variant="secondary" onClick={() => setEditing(g)} aria-label={`Editar ${g.name}`}>
                       <Pencil className="h-4 w-4" />
                     </Button>
-                    <Button size="icon" variant="secondary" onClick={() => removeMutation.mutate(g.id)} aria-label={`Remover ${g.name}`}>
+                    <Button size="icon" variant="secondary" onClick={() => setRemoving(g)} aria-label={`Excluir ${g.name}`} title="Excluir peça">
                       <Trash2 className="h-4 w-4" />
                     </Button>
                   </div>
@@ -470,6 +484,39 @@ function ClosetPage() {
           </>
         )}
       </div>
+
+      <AlertDialog
+        open={removing !== null}
+        onOpenChange={(open) => !open && !removeMutation.isPending && setRemoving(null)}
+      >
+        <AlertDialogContent className="w-[calc(100%-2rem)] rounded-sm sm:max-w-md">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="font-display text-2xl">Excluir esta peça?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {removing?.name} e a foto serão apagadas de vez, e a peça some dos looks que a usam.
+              Para mudar só a imagem, use o botão da câmera.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          {removing?.url ? (
+            <img
+              src={removing.url}
+              alt={removing.name}
+              className="mx-auto aspect-3/4 w-32 bg-secondary object-cover"
+            />
+          ) : null}
+          <AlertDialogFooter className="gap-2">
+            <AlertDialogCancel disabled={removeMutation.isPending}>Cancelar</AlertDialogCancel>
+            {/* Botão comum: o diálogo só fecha depois que a exclusão der certo. */}
+            <Button
+              variant="destructive"
+              disabled={removeMutation.isPending}
+              onClick={() => removing && removeMutation.mutate(removing.id)}
+            >
+              {removeMutation.isPending ? "Excluindo..." : "Excluir peça"}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <Dialog
         open={swap !== null}
