@@ -10,6 +10,9 @@ export const requireOwner = createMiddleware({ type: "function" })
       .map((e) => e.trim().toLowerCase())
       .filter(Boolean);
     const email = String(context.claims["email"] ?? "").toLowerCase();
-    if (!email || !allowed.includes(email)) throw new Error("Esta conta não tem acesso a este app.");
+    if (!email || !allowed.includes(email)) {
+      console.warn(`[acesso negado] conta fora da lista: ${context.userId}`);
+      throw new Error("Esta conta não tem acesso a este app.");
+    }
     return next();
   });

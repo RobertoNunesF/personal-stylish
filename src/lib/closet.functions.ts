@@ -28,6 +28,20 @@ const UpdateGarmentInput = z.object({
   notes: z.string().trim().max(500),
 });
 
+/** Detalhe do banco fica só no log do servidor. */
+function dbError(error: { code?: string; message: string }): Error {
+  console.error(`[banco] ${error.code ?? "?"}: ${error.message}`);
+  return new Error("Não foi possível acessar seus dados. Tente de novo.");
+}
+
+function parseInput<S extends z.ZodTypeAny>(schema: S, input: unknown): z.output<S> {
+  const result = schema.safeParse(input);
+  if (result.success) return result.data;
+  const fields = result.error.issues.map((issue) => issue.path.join(".")).join(", ");
+  console.warn(`[entrada inválida] campos: ${fields.slice(0, 200)}`);
+  throw new Error("Dados inválidos. Confira os campos e tente de novo.");
+}
+
 function toBase64(bytes: Uint8Array) {
   let binary = "";
   const chunk = 8192;
@@ -40,7 +54,7 @@ function toBase64(bytes: Uint8Array) {
 /** Analisa a foto de uma peça e salva no closet do usuário. */
 export const analyzeGarment = createServerFn({ method: "POST" })
   .middleware([requireOwner])
-  .inputValidator((input: unknown) => AnalyzeInput.parse(input))
+  .inputValidator((input: unknown) => parseInput(AnalyzeInput, input))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     const { generateStructured } = await import("./ai.server");
@@ -142,14 +156,14 @@ export const analyzeGarment = createServerFn({ method: "POST" })
       .select()
       .single();
 
-    if (error) throw new Error(error.message);
+    if (error) throw dbError(error);
     return row;
   });
 
 /** Monta um look a partir das peças já cadastradas. */
 export const createOutfit = createServerFn({ method: "POST" })
   .middleware([requireOwner])
-  .inputValidator((input: unknown) => OutfitInput.parse(input))
+  .inputValidator((input: unknown) => parseInput(OutfitInput, input))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     const { generateStructured } = await import("./ai.server");
@@ -159,7 +173,7 @@ export const createOutfit = createServerFn({ method: "POST" })
       .select("id, name, category, color, pattern, fabric, season, occasions")
       .order("created_at", { ascending: false });
 
-    if (error) throw new Error(error.message);
+    if (error) throw dbError(error);
     if (!garments || garments.length < 2) {
       throw new Error("Adicione ao menos 2 peças ao closet para montar um look.");
     }
@@ -228,14 +242,14 @@ export const createOutfit = createServerFn({ method: "POST" })
       .select()
       .single();
 
-    if (insertError) throw new Error(insertError.message);
+    if (insertError) throw dbError(insertError);
     return row;
   });
 
 /** Remove uma peça e sua foto. */
 export const deleteGarment = createServerFn({ method: "POST" })
   .middleware([requireOwner])
-  .inputValidator((input: unknown) => z.object({ id: z.string().uuid() }).parse(input))
+  .inputValidator((input: unknown) => parseInput(z.object({ id: z.string().uuid() }), input))
   .handler(async ({ data, context }) => {
     const { supabase } = context;
     const { data: garment } = await supabase
@@ -245,7 +259,7 @@ export const deleteGarment = createServerFn({ method: "POST" })
       .maybeSingle();
 
     const { error } = await supabase.from("garments").delete().eq("id", data.id);
-    if (error) throw new Error(error.message);
+    if (error) throw dbError(error);
     if (garment?.image_path) {
       await supabase.storage.from("garments").remove([garment.image_path]);
     }
@@ -255,7 +269,7 @@ export const deleteGarment = createServerFn({ method: "POST" })
 /** Salva correções feitas pelo usuário nos dados identificados pela IA. */
 export const updateGarment = createServerFn({ method: "POST" })
   .middleware([requireOwner])
-  .inputValidator((input: unknown) => UpdateGarmentInput.parse(input))
+  .inputValidator((input: unknown) => parseInput(UpdateGarmentInput, input))
   .handler(async ({ data, context }) => {
     const { id, ...values } = data;
     const { data: row, error } = await context.supabase
@@ -272,7 +286,7 @@ export const updateGarment = createServerFn({ method: "POST" })
       .select()
       .single();
 
-    if (error) throw new Error(error.message);
+    if (error) throw dbError(error);
     return row;
   });
 
@@ -284,7 +298,7 @@ const RateInput = z.object({
 /** Dá uma nota de 1 a 10 para a foto de um outfit, com dicas. */
 export const rateOutfit = createServerFn({ method: "POST" })
   .middleware([requireOwner])
-  .inputValidator((input: unknown) => RateInput.parse(input))
+  .inputValidator((input: unknown) => parseInput(RateInput, input))
   .handler(async ({ data }) => {
     const { generateStructured } = await import("./ai.server");
     const result = await generateStructured<{
@@ -346,7 +360,7 @@ export const suggestOutfits = createServerFn({ method: "POST" })
     const { data: garments, error } = await supabase
       .from("garments")
       .select("id, name, category, color, pattern, fabric, season, occasions");
-    if (error) throw new Error(error.message);
+    if (error) throw dbError(error);
     if (!garments || garments.length < 2) {
       throw new Error("Adicione ao menos 2 peças ao closet para receber sugestões.");
     }
@@ -411,6 +425,6 @@ export const suggestOutfits = createServerFn({ method: "POST" })
       });
     if (rows.length === 0) throw new Error("Não há novas combinações para sugerir. Adicione mais peças ao closet.");
     const { error: insertError } = await supabase.from("outfits").insert(rows);
-    if (insertError) throw new Error(insertError.message);
+    if (insertError) throw dbError(insertError);
     return { count: rows.length };
   });
