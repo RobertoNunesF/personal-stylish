@@ -127,23 +127,28 @@ async function decode(file: File): Promise<ImageBitmap | null> {
   }
 }
 
-/** Converte qualquer foto (inclusive HEIC do iPhone) para JPEG usando o navegador. */
+/** Maior lado da foto enviada, em pixels. */
+const MAX_SIDE = 1024;
+
+/** Reduz a foto e converte para JPEG no navegador (inclusive HEIC do iPhone). */
 export async function toSupportedImage(file: File): Promise<File> {
-  if (SUPPORTED.includes(file.type) && !isHeic(file)) return file;
   const bitmap = await decode(file);
   if (!bitmap) {
+    if (SUPPORTED.includes(file.type)) return file;
     throw new Error("Não conseguimos ler essa foto. Tente enviar em JPG ou PNG.");
   }
-  const scale = Math.min(1, 2000 / Math.max(bitmap.width, bitmap.height));
+  const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));
   const canvas = document.createElement("canvas");
   canvas.width = Math.round(bitmap.width * scale);
   canvas.height = Math.round(bitmap.height * scale);
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Não conseguimos processar essa foto.");
+  ctx.fillStyle = "#fff"; // PNG transparente viraria fundo preto no JPEG
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
   bitmap.close?.();
   const blob = await new Promise<Blob | null>((resolve) =>
-    canvas.toBlob(resolve, "image/jpeg", 0.9),
+    canvas.toBlob(resolve, "image/jpeg", 0.85),
   );
   if (!blob) throw new Error("Não conseguimos converter essa foto.");
   return new File([blob], `${file.name.replace(/\.[^.]+$/, "")}.jpg`, { type: "image/jpeg" });
@@ -219,7 +224,8 @@ function ClosetPage() {
     for (const original of list) {
       try {
         const file = await toSupportedImage(original);
-        const hash = await hashFile(file);
+        // Hash da foto original: continua reconhecendo as JPG/PNG já cadastradas.
+        const hash = await hashFile(original);
         if (seen.has(hash)) throw new Error("Você selecionou a mesma foto mais de uma vez.");
         seen.add(hash);
         const ext = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : file.type === "image/gif" ? "gif" : "jpg";
