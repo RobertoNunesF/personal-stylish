@@ -2,9 +2,12 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireOwner } from "@/lib/owner-middleware";
 import { z } from "zod";
 
+// Formato exato gerado no envio: <id do usuário>/<uuid>.<extensão>. Barra "../" e subpastas.
+const IMAGE_PATH = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\.(?:jpg|png|webp|gif)$/;
+
 const AnalyzeInput = z.object({
-  imagePath: z.string().min(1),
-  mimeType: z.string().min(1),
+  imagePath: z.string().max(100).regex(IMAGE_PATH),
+  mimeType: z.string().min(1).max(50),
   imageHash: z.string().regex(/^[0-9a-f]{64}$/).optional(),
 });
 
