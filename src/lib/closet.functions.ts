@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireOwner } from "@/lib/owner-middleware";
 import { z } from "zod";
 
 const AnalyzeInput = z.object({
@@ -36,7 +36,7 @@ function toBase64(bytes: Uint8Array) {
 
 /** Analisa a foto de uma peça e salva no closet do usuário. */
 export const analyzeGarment = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireOwner])
   .inputValidator((input: unknown) => AnalyzeInput.parse(input))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
@@ -145,7 +145,7 @@ export const analyzeGarment = createServerFn({ method: "POST" })
 
 /** Monta um look a partir das peças já cadastradas. */
 export const createOutfit = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireOwner])
   .inputValidator((input: unknown) => OutfitInput.parse(input))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
@@ -231,7 +231,7 @@ export const createOutfit = createServerFn({ method: "POST" })
 
 /** Remove uma peça e sua foto. */
 export const deleteGarment = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireOwner])
   .inputValidator((input: unknown) => z.object({ id: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const { supabase } = context;
@@ -251,7 +251,7 @@ export const deleteGarment = createServerFn({ method: "POST" })
 
 /** Salva correções feitas pelo usuário nos dados identificados pela IA. */
 export const updateGarment = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireOwner])
   .inputValidator((input: unknown) => UpdateGarmentInput.parse(input))
   .handler(async ({ data, context }) => {
     const { id, ...values } = data;
@@ -280,7 +280,7 @@ const RateInput = z.object({
 
 /** Dá uma nota de 1 a 10 para a foto de um outfit, com dicas. */
 export const rateOutfit = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireOwner])
   .inputValidator((input: unknown) => RateInput.parse(input))
   .handler(async ({ data }) => {
     const { generateStructured } = await import("./ai.server");
@@ -336,7 +336,7 @@ export const rateOutfit = createServerFn({ method: "POST" })
 
 /** Sugere até 3 looks automaticamente com base no closet. */
 export const suggestOutfits = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireOwner])
   .handler(async ({ context }) => {
     const { supabase, userId } = context;
     const { generateStructured } = await import("./ai.server");
