@@ -1,26 +1,46 @@
-# Personal Stylish
+# Personal Stylish (Atelier)
 
-Vamos criar um closet inteligente, em que eu envio fotos das roupas que tenho e são criadas combinações a partir dela
+Closet pessoal com IA: fotografe suas roupas, a IA cataloga cada peça e monta looks só com o que você tem, levando em conta a previsão do tempo.
 
-This project was built with [Lovable](https://lovable.dev).
+## Como funciona
 
-**Live app**: https://personal-stylish.lovable.app
+- **Front e servidor:** [TanStack Start](https://tanstack.com/start) (React), publicado como Worker na [Cloudflare](https://workers.cloudflare.com/).
+- **Banco, login e fotos:** [Supabase](https://supabase.com/), com cada usuário isolado por RLS.
+- **IA:** [Gemini](https://ai.google.dev/) (`gemini-3.5-flash-lite`, com modelo reserva).
+- **Previsão do tempo:** [Open-Meteo](https://open-meteo.com/).
 
-## Build with Lovable
+O app foi feito para uso pessoal: o cadastro fica fechado no Supabase, e só os e-mails de `ALLOWED_EMAILS` usam as funções de IA.
 
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/d4d42011-c307-4851-91f1-b6ec7249aa04).
+## Ambientes e branches
 
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
+| Branch | Ambiente | Banco | Publicação |
+|---|---|---|---|
+| `master` | Produção | projeto do Supabase de produção | `scripts/publicar.sh producao` |
+| `main` | Teste | outro projeto do Supabase, com dados de teste | `scripts/publicar.sh teste` |
 
-## Development
+- O trabalho do dia a dia vai para a `main`, por branch e pull request.
+- A `master` é protegida: só recebe mudanças por pull request vindo da `main`, depois de testar no ambiente de teste.
+- A verificação automática (tipos e build) roda em todo pull request.
 
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
+## Rodar localmente
+
+Requisitos: Node 22+ e [Bun](https://bun.sh/) (ou `npx bun@1`).
 
 ```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
-npm run dev
+npx bun@1 install --frozen-lockfile
+cp .env.example .env.teste.local   # preencha com o projeto de teste
+npm run dev:teste                  # http://127.0.0.1:8080
 ```
+
+`npm run dev:local` usa o `.env.local`, ou seja, o banco de **produção**.
+
+## Banco novo
+
+1. Crie um projeto no Supabase e rode `supabase/setup-novo-projeto.sql` no SQL Editor.
+2. Crie seu usuário em **Authentication → Users**, com **Auto Confirm User**.
+3. Desligue **Allow new users to sign up**.
+4. Para carregar um backup: `ENV_FILE=.env.teste.local node scripts/importar-backup.mjs <backup.ndjson>`.
+
+## Licença
+
+[MIT](LICENSE)
