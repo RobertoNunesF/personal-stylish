@@ -1,5 +1,5 @@
 // Uso: node scripts/importar-backup.mjs <backup.ndjson>
-// Lê SUPABASE_URL e SUPABASE_PUBLISHABLE_KEY do .env.local. Pode rodar de novo: não duplica.
+// Lê SUPABASE_URL e SUPABASE_PUBLISHABLE_KEY do .env.local (ou do ENV_FILE). Pode rodar de novo: não duplica.
 import { createReadStream, readFileSync } from "node:fs";
 import { createInterface } from "node:readline";
 import { Writable } from "node:stream";
@@ -8,7 +8,8 @@ import { createClient } from "@supabase/supabase-js";
 
 const file = process.argv[2];
 if (!file) throw new Error("Informe o arquivo de backup.");
-const env = parseEnv(readFileSync(new URL("../.env.local", import.meta.url), "utf8"));
+// ENV_FILE=.env.teste.local importa no banco de teste.
+const env = parseEnv(readFileSync(new URL(`../${process.env.ENV_FILE ?? ".env.local"}`, import.meta.url), "utf8"));
 const { SUPABASE_URL: url, SUPABASE_PUBLISHABLE_KEY: key } = env;
 if (!url || !key) throw new Error("Faltam SUPABASE_URL e SUPABASE_PUBLISHABLE_KEY no .env.local.");
 
