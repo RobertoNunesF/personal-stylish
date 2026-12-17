@@ -41,6 +41,21 @@ npm run dev:teste                  # http://127.0.0.1:8080
 3. Desligue **Allow new users to sign up**.
 4. Para carregar um backup: `ENV_FILE=.env.teste.local node scripts/importar-backup.mjs <backup.ndjson>`.
 
+## Convidar amigos
+
+Só e-mails convidados conseguem criar conta, por e-mail ou pelo Google. O dono (`ALLOWED_EMAILS`) não tem limite; cada convidado tem 30 usos de IA por dia (`LIMITE_DIARIO_CONVIDADO`, em `src/lib/owner-middleware.ts`).
+
+1. Uma vez por projeto: rode `supabase/migrations/20261217120000_convidados.sql` no SQL Editor (já está no `setup-novo-projeto.sql`) e ative em **Authentication → Hooks** o hook **Before User Created**, tipo Postgres, função `public.permitir_cadastro`.
+2. Para cada amigo, no SQL Editor:
+
+   ```sql
+   insert into public.convites (email, nome) values ('amigo@email.com', 'Nome');
+   ```
+
+3. Para tirar o acesso: `delete from public.convites where email = 'amigo@email.com';`. A conta continua existindo, mas não usa mais o app.
+
+O e-mail gratuito do Supabase só envia para membros da equipe do projeto. Sem um SMTP próprio, deixe a confirmação de e-mail desligada e redefina senhas pelo painel.
+
 ## Licença
 
 [MIT](LICENSE)
