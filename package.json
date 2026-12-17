@@ -1,5 +1,5 @@
 {
-  "name": "tanstack_start_ts",
+  "name": "personal-stylish",
   "private": true,
   "sideEffects": false,
   "type": "module",
@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "dev:local": "node --env-file=.env.local --network-family-autoselection-attempt-timeout=2000 node_modules/vite/bin/vite.js dev --host 127.0.0.1"
+    "dev:local": "node --env-file=.env.local --network-family-autoselection-attempt-timeout=2000 node_modules/vite/bin/vite.js dev --host 127.0.0.1",
+    "dev:teste": "node --env-file=.env.teste.local --network-family-autoselection-attempt-timeout=2000 node_modules/vite/bin/vite.js dev --host 127.0.0.1"
   },
   "overrides": {
     "rolldown": "1.2.1"
@@ -89,5 +90,6 @@
     "typescript": "^5.8.3",
     "typescript-eslint": "^8.56.1",
     "vite": "8.1.6"
-  }
+  },
+  "license": "MIT"
 }
