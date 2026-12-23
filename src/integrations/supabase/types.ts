@@ -97,12 +97,26 @@ export type Database = {
         }
         Relationships: []
       }
+      convites: {
+        Row: { criado_em: string; email: string; nome: string | null }
+        ComputedFields: never
+        Insert: { criado_em?: string; email: string; nome?: string | null }
+        Update: { criado_em?: string; email?: string; nome?: string | null }
+        Relationships: []
+      }
+      uso_ia: {
+        Row: { dia: string; user_id: string; usos: number }
+        ComputedFields: never
+        Insert: { dia: string; user_id: string; usos?: number }
+        Update: { dia?: string; user_id?: string; usos?: number }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      registrar_uso_ia: { Args: never; Returns: number }
     }
     Enums: {
       [_ in never]: never

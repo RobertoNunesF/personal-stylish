@@ -73,6 +73,7 @@ function Index() {
           <div className="mt-9 flex flex-wrap items-center gap-5">
             <Link
               to="/auth"
+              search={{ modo: "criar" }}
               className="inline-flex items-center justify-center bg-primary px-7 py-3.5 text-sm tracking-wide text-primary-foreground transition-opacity hover:opacity-90"
             >
               Criar meu closet
