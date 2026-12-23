@@ -25,7 +25,7 @@ fi
 umask 077
 segredos=$(mktemp)
 trap 'rm -f "$segredos"' EXIT
-grep -E '^(GEMINI_API_KEY|GEMINI_MODEL|ALLOWED_EMAILS|SUPABASE_URL|SUPABASE_PUBLISHABLE_KEY)=.' "$config" > "$segredos"
+grep -E '^(GEMINI_API_KEY|GEMINI_MODEL|GEMINI_SEARCH|ALLOWED_EMAILS|SUPABASE_URL|SUPABASE_PUBLISHABLE_KEY)=.' "$config" > "$segredos"
 for v in GEMINI_API_KEY ALLOWED_EMAILS SUPABASE_URL SUPABASE_PUBLISHABLE_KEY; do
   grep -q "^$v=" "$segredos" || { echo "Falta $v no $config"; exit 1; }
 done

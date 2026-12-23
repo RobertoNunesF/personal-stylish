@@ -2,6 +2,29 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireAccess } from "@/lib/owner-middleware";
 import { z } from "zod";
 import { appendForecast } from "@/lib/weather";
+import { pickStyles } from "@/lib/styles";
+
+type InventoryItem = { name: string; category: string; color: string | null };
+
+/** Pedido para a busca na web: ideias reais de combinação, já pensando no que existe no closet. */
+function inspirationPrompt(
+  request: string,
+  styles: string[],
+  forecast: string | null,
+  garments: InventoryItem[],
+) {
+  const closet = garments
+    .map((g) => `${g.name} (${g.category}${g.color ? `, ${g.color}` : ""})`)
+    .join("; ");
+  return `Pesquise na web (Pinterest, revistas e blogs de moda) ideias atuais de looks para: ${request}.
+Direções de estilo: ${styles.join(" | ")}.${forecast ? `\nClima previsto: ${forecast}.` : ""}
+A pessoa tem estas peças: ${closet}.
+Responda em português do Brasil com até 8 tópicos curtos, cada um uma ideia concreta de combinação (que peças, cores, camadas, acessórios) que dê para montar com peças parecidas com essas. Sem links e sem introdução.`;
+}
+
+/** Regras de montagem comuns a todos os looks. */
+const LOOK_RULES =
+  "Cada look tem de 2 a 6 peças coerentes: uma parte de cima (pode ter camisa por cima de camiseta), opcionalmente uma camada externa (jaqueta, casaco, moletom aberto) quando o clima ou o estilo pedir, uma parte de baixo ou vestido, um calçado quando houver no closet e até 2 acessórios (touca, manta, boné, cinto etc.) quando somarem ao look. Não repita duas peças da mesma função sem motivo de estilo.";
 
 // Formato exato gerado no envio: <id do usuário>/<uuid>.<extensão>. Barra "../" e subpastas.
 const IMAGE_PATH =
@@ -217,7 +240,7 @@ export const createOutfit = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => parseInput(OutfitInput, input))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
-    const { generateStructured } = await import("./ai.server");
+    const { generateStructured, searchInspiration } = await import("./ai.server");
 
     const { data: garments, error } = await supabase
       .from("garments")
@@ -241,6 +264,10 @@ export const createOutfit = createServerFn({ method: "POST" })
     const note = forecast ? { weather_note: { type: "string" } } : {};
 
     await context.cota.verificar();
+    const styles = pickStyles(1);
+    const inspiration = await searchInspiration(
+      inspirationPrompt(data.request, styles, forecast, garments),
+    );
     const look = await generateStructured<{
       weather_note?: string;
       title: string;
@@ -267,7 +294,7 @@ export const createOutfit = createServerFn({ method: "POST" })
           content: [
             {
               type: "input_text",
-              text: "Você é um stylist pessoal. Monte um look usando SOMENTE as peças listadas do guarda-roupa do usuário, escolhendo entre 2 e 5 peças coerentes (uma parte de cima, uma de baixo ou vestido, calçado e no máximo um acessório). Em garment_ids devolva exatamente os ids das peças escolhidas, sem inventar ids. Escreva em português do Brasil, tom editorial e direto. Se houver previsão do tempo, siga as regras de clima ao escolher as peças e explique em weather_note, em uma frase, por que o look funciona nesse clima. Se o pedido citar outro clima, siga o pedido.",
+              text: "Você é um stylist pessoal. Monte um look usando SOMENTE as peças listadas do guarda-roupa do usuário, seguindo as regras de montagem. Use a direção de estilo e as inspirações da web como ponto de partida, adaptando às peças que existem (nunca cite peça que não está na lista). Em garment_ids devolva exatamente os ids das peças escolhidas, sem inventar ids. Escreva em português do Brasil, tom editorial e direto. Se houver previsão do tempo, siga as regras de clima ao escolher as peças e explique em weather_note, em uma frase, por que o look funciona nesse clima. Se o pedido citar outro clima, siga o pedido.",
             },
           ],
         },
@@ -276,7 +303,7 @@ export const createOutfit = createServerFn({ method: "POST" })
           content: [
             {
               type: "input_text",
-              text: `Pedido: ${data.request}${data.preferences ? `\n\nPreferência do usuário (priorize estas peças se existirem no closet e combinarem com a ocasião): ${data.preferences}` : ""}${forecast ? `\n\nPrevisão do tempo: ${forecast}\nRegras de clima: ${advice}` : ""}\n\nPeças disponíveis:\n${inventory}`,
+              text: `Pedido: ${data.request}\n\nRegras de montagem: ${LOOK_RULES}\n\nDireção de estilo: ${styles[0]}${inspiration ? `\n\nInspirações encontradas na web:\n${inspiration}` : ""}${data.preferences ? `\n\nPreferência do usuário (priorize estas peças se existirem no closet e combinarem com a ocasião): ${data.preferences}` : ""}${forecast ? `\n\nPrevisão do tempo: ${forecast}\nRegras de clima: ${advice}` : ""}\n\nPeças disponíveis:\n${inventory}`,
             },
           ],
         },
@@ -475,7 +502,7 @@ export const suggestOutfits = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => parseInput(WeatherInput, input))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
-    const { generateStructured } = await import("./ai.server");
+    const { generateStructured, searchInspiration } = await import("./ai.server");
     const { data: garments, error } = await supabase
       .from("garments")
       .select("id, name, category, color, pattern, fabric, season, occasions");
@@ -500,6 +527,10 @@ export const suggestOutfits = createServerFn({ method: "POST" })
     const { forecast, advice, warning } = await getForecast(data.city, data.date);
     const note = forecast ? { weather_note: { type: "string" } } : {};
     await context.cota.verificar();
+    const styles = pickStyles(3);
+    const inspiration = await searchInspiration(
+      inspirationPrompt("3 looks do dia a dia em ocasiões diferentes", styles, forecast, garments),
+    );
     const result = await generateStructured<{
       looks: {
         weather_note?: string;
@@ -547,7 +578,7 @@ export const suggestOutfits = createServerFn({ method: "POST" })
           content: [
             {
               type: "input_text",
-              text: "Você é um stylist pessoal. Sugira 3 looks variados (ocasiões diferentes, ex.: trabalho, faculdade, casual, noite) usando SOMENTE as peças listadas. Cada look: 2 a 5 peças coerentes, incluindo um calçado quando houver no closet. Em garment_ids use exatamente os ids listados. Em occasion, um rótulo curto. Português do Brasil, tom editorial. Se houver previsão do tempo, siga as regras de clima ao escolher as peças e explique em weather_note, em uma frase, por que o look funciona nesse clima. Se o pedido citar outro clima, siga o pedido.",
+              text: "Você é um stylist pessoal. Sugira 3 looks variados (ocasiões diferentes, ex.: trabalho, faculdade, casual, noite) usando SOMENTE as peças listadas e seguindo as regras de montagem. Cada look segue uma das direções de estilo (uma diferente para cada look); use as inspirações da web como ponto de partida, adaptando às peças que existem. Em garment_ids use exatamente os ids listados. Em occasion, um rótulo curto. Português do Brasil, tom editorial. Se houver previsão do tempo, siga as regras de clima ao escolher as peças e explique em weather_note, em uma frase, por que o look funciona nesse clima. Se o pedido citar outro clima, siga o pedido.",
             },
           ],
         },
@@ -556,7 +587,7 @@ export const suggestOutfits = createServerFn({ method: "POST" })
           content: [
             {
               type: "input_text",
-              text: `${forecast ? `Previsão do tempo: ${forecast}\nRegras de clima: ${advice}\n\n` : ""}Peças disponíveis:\n${inventory}${pastText ? `\n\nCombinações já usadas (NÃO repita nenhuma destas, crie combinações diferentes):\n${pastText}` : ""}`,
+              text: `Regras de montagem: ${LOOK_RULES}\n\nDireções de estilo (uma por look):\n${styles.map((st) => `- ${st}`).join("\n")}${inspiration ? `\n\nInspirações encontradas na web:\n${inspiration}` : ""}\n\n${forecast ? `Previsão do tempo: ${forecast}\nRegras de clima: ${advice}\n\n` : ""}Peças disponíveis:\n${inventory}${pastText ? `\n\nCombinações já usadas (NÃO repita nenhuma destas, crie combinações diferentes):\n${pastText}` : ""}`,
             },
           ],
         },
