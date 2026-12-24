@@ -1,4 +1,4 @@
-# Personal Stylish (Atelier)
+# Personal Stylish (Arara)
 
 Closet pessoal com IA: fotografe suas roupas, a IA cataloga cada peça e monta looks só com o que você tem, levando em conta a previsão do tempo.
 

@@ -37,12 +37,12 @@ import { Camera, Trash2, Plus, Loader2, Pencil } from "lucide-react";
 export const Route = createFileRoute("/_authenticated/closet")({
   head: () => ({
     meta: [
-      { title: "Meu closet — Atelier" },
+      { title: "Meu closet — Arara" },
       {
         name: "description",
         content: "Envie fotos das suas roupas e deixe a IA catalogar cada peça do seu closet.",
       },
-      { property: "og:title", content: "Meu closet — Atelier" },
+      { property: "og:title", content: "Meu closet — Arara" },
       {
         property: "og:description",
         content: "Envie fotos das suas roupas e deixe a IA catalogar cada peça do seu closet.",

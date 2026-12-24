@@ -15,13 +15,13 @@ import { CloudSun, Loader2, Sparkles } from "lucide-react";
 export const Route = createFileRoute("/_authenticated/looks")({
   head: () => ({
     meta: [
-      { title: "Looks montados por IA — Atelier" },
+      { title: "Looks montados por IA — Arara" },
       {
         name: "description",
         content:
           "Peça um look para trabalho, estágio ou faculdade e receba combinações com as peças do seu closet.",
       },
-      { property: "og:title", content: "Looks montados por IA — Atelier" },
+      { property: "og:title", content: "Looks montados por IA — Arara" },
       {
         property: "og:description",
         content:

@@ -41,7 +41,7 @@ function AuthenticatedLayout() {
       <header className="sticky top-0 z-20 border-b border-border bg-background/85 backdrop-blur">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-5 py-4">
           <Link to="/" className="font-display text-2xl leading-none">
-            Atelier
+            Arara
           </Link>
           <nav className="flex items-center gap-5">
             {tabs.map((tab) => (

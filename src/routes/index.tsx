@@ -6,13 +6,13 @@ import { useAuth } from "@/hooks/useAuth";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Atelier — closet inteligente com looks feitos por IA" },
+      { title: "Arara — vista o que você já tem, com looks feitos por IA" },
       {
         name: "description",
         content:
           "Envie fotos das suas roupas, monte um closet digital e receba combinações prontas para cada ocasião.",
       },
-      { property: "og:title", content: "Atelier — closet inteligente" },
+      { property: "og:title", content: "Arara — vista o que você já tem" },
       {
         property: "og:description",
         content:
@@ -54,7 +54,7 @@ function Index() {
   return (
     <div className="min-h-screen">
       <header className="mx-auto flex max-w-6xl items-center justify-between px-6 py-6">
-        <span className="font-display text-2xl leading-none">Atelier</span>
+        <span className="font-display text-2xl leading-none">Arara</span>
         <Link to="/auth" className="text-sm text-muted-foreground hover:text-foreground">
           Entrar
         </Link>
@@ -62,7 +62,7 @@ function Index() {
 
       <section className="mx-auto grid max-w-6xl items-center gap-12 px-6 pb-16 pt-8 lg:grid-cols-[1fr_1.05fr] lg:pt-16">
         <div>
-          <p className="eyebrow">closet inteligente</p>
+          <p className="eyebrow">closet com IA</p>
           <h1 className="mt-5 text-5xl leading-[1.02] sm:text-6xl lg:text-7xl">
             As roupas que você já tem, combinadas de um jeito novo.
           </h1>
@@ -109,7 +109,7 @@ function Index() {
       </section>
 
       <footer className="hairline mx-auto max-w-6xl px-6 py-8">
-        <p className="eyebrow">Atelier · closet inteligente</p>
+        <p className="eyebrow">Arara · vista o que você já tem</p>
       </footer>
     </div>
   );
