@@ -83,7 +83,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-title", content: "Arara" },
       { name: "apple-mobile-web-app-status-bar-style", content: "default" },
-      { title: "Arara — vista o que você já tem" },
+      { title: "Arara · vista o que você já tem" },
       {
         name: "description",
         content:

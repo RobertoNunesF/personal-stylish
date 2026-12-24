@@ -14,7 +14,7 @@ const PRE_CACHE = ["/icon-192.png", "/icon-512.png", "/icon.svg", "/manifest.web
 
 const OFFLINE = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f9f6f0">
-<title>Sem conexão — Arara</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Work+Sans:wght@300;400;500;600&display=swap"><style>
+<title>Arara · Sem conexão</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Work+Sans:wght@300;400;500;600&display=swap"><style>
 body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f9f6f0;color:#281c17;
 font-family:"Work Sans",system-ui,sans-serif;text-align:center;padding:24px;box-sizing:border-box}
 h1{font-family:"Instrument Serif",Georgia,serif;font-weight:400;font-size:2.2rem;margin:20px 0 8px}

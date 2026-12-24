@@ -7,8 +7,8 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 ambiente=${1:-}; shift || true
 case "$ambiente" in
-  producao) config=.env.local; worker=personal-stylish ;;
-  teste) config=.env.teste.local; worker=personal-stylish-teste ;;
+  producao) config=.env.local; worker=arara ;;
+  teste) config=.env.teste.local; worker=arara-teste ;;
   *) echo "Uso: scripts/publicar.sh producao|teste [--dry-run]"; exit 1 ;;
 esac
 [ -f "$config" ] || { echo "Falta o arquivo $config"; exit 1; }

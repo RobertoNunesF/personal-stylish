@@ -16,13 +16,13 @@ import { TONE_BG, occasionTone } from "@/lib/arara-colors";
 export const Route = createFileRoute("/_authenticated/looks")({
   head: () => ({
     meta: [
-      { title: "Looks montados por IA — Arara" },
+      { title: "Arara · Looks" },
       {
         name: "description",
         content:
           "Peça um look para trabalho, estágio ou faculdade e receba combinações com as peças do seu closet.",
       },
-      { property: "og:title", content: "Looks montados por IA — Arara" },
+      { property: "og:title", content: "Arara · Looks" },
       {
         property: "og:description",
         content:

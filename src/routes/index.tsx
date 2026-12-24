@@ -8,13 +8,13 @@ import { AraraStripe } from "@/components/arara-stripe";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Arara — vista o que você já tem, com looks feitos por IA" },
+      { title: "Arara · vista o que você já tem" },
       {
         name: "description",
         content:
           "Envie fotos das suas roupas, monte um closet digital e receba combinações prontas para cada ocasião.",
       },
-      { property: "og:title", content: "Arara — vista o que você já tem" },
+      { property: "og:title", content: "Arara · vista o que você já tem" },
       {
         property: "og:description",
         content:

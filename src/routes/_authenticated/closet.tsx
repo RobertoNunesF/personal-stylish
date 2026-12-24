@@ -42,12 +42,12 @@ const PIECE_ACTION =
 export const Route = createFileRoute("/_authenticated/closet")({
   head: () => ({
     meta: [
-      { title: "Meu closet — Arara" },
+      { title: "Arara · Meu closet" },
       {
         name: "description",
         content: "Envie fotos das suas roupas e deixe a IA catalogar cada peça do seu closet.",
       },
-      { property: "og:title", content: "Meu closet — Arara" },
+      { property: "og:title", content: "Arara · Meu closet" },
       {
         property: "og:description",
         content: "Envie fotos das suas roupas e deixe a IA catalogar cada peça do seu closet.",
