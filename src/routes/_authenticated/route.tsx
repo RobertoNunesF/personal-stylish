@@ -2,6 +2,7 @@ import { Link, Outlet, createFileRoute, redirect, useNavigate, useRouterState } 
 import { useEffect } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
+import { InstallBanner } from "@/components/install-banner";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
@@ -66,6 +67,7 @@ function AuthenticatedLayout() {
           </nav>
         </div>
       </header>
+      <InstallBanner />
       <main className="mx-auto max-w-5xl px-5 pb-24 pt-10">
         <Outlet />
       </main>
