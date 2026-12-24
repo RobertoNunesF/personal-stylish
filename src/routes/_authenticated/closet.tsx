@@ -11,6 +11,7 @@ import {
   replaceGarmentPhoto,
   updateGarment,
 } from "@/lib/closet.functions";
+import { ScrollRow } from "@/components/scroll-row";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -433,11 +434,8 @@ function ClosetPage() {
           </div>
         ) : (
           <>
-            {/* Filtros: rolam de lado até a borda da tela no celular; a partir de sm, quebram em linhas. */}
-            <div
-              className="no-scrollbar -mx-5 mb-7 flex gap-2 overflow-x-auto px-5 [mask-image:linear-gradient(to_right,transparent,black_1.25rem,black_calc(100%-2rem),transparent)] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:[mask-image:none]"
-              aria-label="Filtrar peças por categoria"
-            >
+            {/* Filtros: carrossel no celular (setas e esmaecido mostram que há mais); linhas a partir de sm. */}
+            <ScrollRow label="Filtrar peças por categoria" className="mb-7">
               {[
                 { key: "all", label: "Todas", count: garments.length },
                 ...categories.map((item) => ({
@@ -457,7 +455,7 @@ function ClosetPage() {
                   {label} <span className="opacity-60">{count}</span>
                 </Button>
               ))}
-            </div>
+            </ScrollRow>
             <div className="grid grid-cols-2 gap-x-5 gap-y-9 sm:grid-cols-3 lg:grid-cols-4">
             {visibleGarments.map((g) => (
               <figure key={g.id} className="group">
