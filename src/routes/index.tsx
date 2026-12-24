@@ -2,6 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 import heroImage from "@/assets/hero-closet.jpg";
 import { useAuth } from "@/hooks/useAuth";
+import { LogoMark } from "@/components/logo";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -54,7 +55,10 @@ function Index() {
   return (
     <div className="min-h-screen">
       <header className="mx-auto flex max-w-6xl items-center justify-between px-6 py-6">
-        <span className="font-display text-2xl leading-none">Arara</span>
+        <span className="flex items-center gap-2 font-display text-2xl leading-none">
+          <LogoMark className="h-7 w-auto" />
+          Arara
+        </span>
         <Link to="/auth" className="text-sm text-muted-foreground hover:text-foreground">
           Entrar
         </Link>

@@ -6,7 +6,7 @@
  * - Sem internet, a navegação mostra uma página simples de "sem conexão".
  * Para forçar a limpeza dos caches antigos, aumente VERSAO.
  */
-const VERSAO = "v1";
+const VERSAO = "v2";
 const ESTATICOS = `arara-estaticos-${VERSAO}`;
 const FONTES = `arara-fontes-${VERSAO}`;
 const LIMITE_ESTATICOS = 120;
@@ -21,9 +21,7 @@ h1{font-family:"Instrument Serif",Georgia,serif;font-weight:400;font-size:2.2rem
 p{color:#7a6e66;max-width:22rem;line-height:1.5;margin:0 auto 24px}
 button{background:#281c17;color:#f9f6f0;border:0;border-radius:12px;padding:12px 22px;font:inherit;cursor:pointer}
 </style></head><body><main>
-<svg width="72" height="72" viewBox="0 0 512 512" aria-hidden="true"><g fill="none" stroke-linecap="round" stroke-linejoin="round">
-<path d="M256 226 V204 C256 160 306 156 306 194" stroke="#ca9877" stroke-width="22"/>
-<path d="M256 226 L112 330 C100 340 104 350 120 350 H392 C408 350 412 340 400 330 Z" stroke="#281c17" stroke-width="22"/></g></svg>
+<img src="/icon-192.png" width="88" height="88" alt="" style="border-radius:20px">
 <h1>Sem conexão</h1><p>A Arara precisa de internet para mostrar seu closet. Confira a conexão e tente de novo.</p>
 <button onclick="location.reload()">Tentar de novo</button></main></body></html>`;
 

@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ArrowRight, Eye, EyeOff, Info, Loader2, LockKeyhole, Mail } from "lucide-react";
 import { MirrorScene, PickedStyle, RackScene } from "@/components/auth-illustrations";
+import { LogoMark } from "@/components/logo";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
@@ -167,7 +168,8 @@ function AuthPage() {
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center px-5 py-12">
-      <Link to="/" className="font-display text-3xl">
+      <Link to="/" className="flex flex-col items-center gap-2 font-display text-3xl">
+        <LogoMark className="h-12 w-auto" />
         Arara
       </Link>
       <p className="eyebrow mt-3">vista o que você já tem</p>

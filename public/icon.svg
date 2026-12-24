@@ -1,9 +1,23 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <!-- Ícone da Arara: cabide creme com gancho caramelo. Fundo sangrado (maskable); a versão
-       arredondada é gerada pelo gerar.sh. O desenho fica dentro da zona segura de 80%. -->
+  <!-- Logo da Arara: o laço do gancho é a cabeça da arara (olho e bico) e as penas
+       preenchem o triângulo. Fonte dos ícones: o gerar.sh cria daqui as versões
+       arredondada, maskable e PNG. O grupo "desenho" é o que o maskable reduz. -->
   <rect width="512" height="512" rx="112" fill="#281c17"/>
-  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M256 226 V204 C256 160 306 156 306 194" stroke="#ca9877" stroke-width="22"/>
-    <path d="M256 226 L112 330 C100 340 104 350 120 350 H392 C408 350 412 340 400 330 Z" stroke="#f9f6f0" stroke-width="22"/>
+  <g id="desenho" transform="translate(-5 3)">
+  <!-- barra caramelo sob a base -->
+  <rect x="90" y="380" width="334" height="30" rx="14" fill="#ca9877"/>
+  <!-- penas: três peças separadas por margens escuras -->
+  <path d="M254 254 L289 285 L178 318 Z" fill="#b8503a" stroke="#b8503a" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M152 336 L298 293 L341 328 L127 360 Z" fill="#d9a441" stroke="#d9a441" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M121 367 L346 336 L404 376 L104 376 Z" fill="#3f6f8f" stroke="#3f6f8f" stroke-width="3" stroke-linejoin="round"/>
+  <!-- cabide: laço do gancho (a cabeça da arara), haste e triângulo -->
+  <path d="M216 120 C228 108 244 104 262 104 C286 104 302 124 302 150 C302 174 290 188 274 196 C262 202 256 210 256 238" fill="none" stroke="#f9f6f0" stroke-width="16" stroke-linecap="round"/>
+  <path d="M256 238 L84 364 C70 374 76 385 94 385 H418 C436 385 442 374 428 364 Z" fill="none" stroke="#f9f6f0" stroke-width="16" stroke-linejoin="round"/>
+  <!-- olho amendoado -->
+  <path d="M239 147 C243 139 254 136 261 140 C257 148 247 151 239 147 Z" fill="#f9f6f0"/>
+  <circle cx="252" cy="143" r="3.2" fill="#281c17"/>
+  <!-- bico: mandíbula de cima curva e a de baixo, com um corte escuro entre elas -->
+  <path d="M230 134 C214 122 190 130 184 156 C180 176 184 194 192 206 C193 192 198 182 206 175 C214 168 224 166 232 167 Z" fill="#b8503a"/>
+  <path d="M211 181 C219 176 228 176 236 179 C234 190 224 197 212 197 C208 192 208 186 211 181 Z" fill="#b8503a"/>
   </g>
 </svg>

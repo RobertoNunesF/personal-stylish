@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Favicon de 16px: laço, bico e as três faixas, em traço grosso e sem olho. -->
+  <rect width="512" height="512" rx="112" fill="#281c17"/>
+  <rect x="84" y="380" width="344" height="40" rx="20" fill="#ca9877"/>
+  <path d="M254 262 L300 300 L160 340 Z" fill="#b8503a"/>
+  <path d="M130 360 L306 312 L350 346 L110 378 Z" fill="#d9a441"/>
+  <path d="M98 384 L360 356 L414 384 Z" fill="#3f6f8f"/>
+  <path d="M206 118 C222 98 240 90 262 90 C292 90 314 114 314 146 C314 176 298 192 280 202 C266 210 256 220 256 244" fill="none" stroke="#f9f6f0" stroke-width="32" stroke-linecap="round"/>
+  <path d="M256 244 L74 372 C58 384 66 400 88 400 H424 C446 400 454 384 438 372 Z" fill="none" stroke="#f9f6f0" stroke-width="32" stroke-linejoin="round"/>
+  <path d="M232 128 C210 114 180 126 172 156 C166 182 172 204 184 218 C186 200 194 186 206 178 C216 172 228 170 238 172 Z" fill="#b8503a"/>
+</svg>

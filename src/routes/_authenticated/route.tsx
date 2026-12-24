@@ -4,6 +4,7 @@ import { LogOut, Shirt, Sparkles, Star } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { InstallBanner } from "@/components/install-banner";
+import { LogoMark } from "@/components/logo";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
@@ -42,7 +43,8 @@ function AuthenticatedLayout() {
     <div className="min-h-screen">
       <header className="sticky top-0 z-20 border-b border-border bg-background/85 pt-[env(safe-area-inset-top)] backdrop-blur">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-5 py-3 md:py-4">
-          <Link to="/" className="font-display text-2xl leading-none">
+          <Link to="/" className="flex items-center gap-2 font-display text-2xl leading-none">
+            <LogoMark className="h-7 w-auto" />
             Arara
           </Link>
           <nav className="flex items-center gap-1 md:gap-5" aria-label="Principal">
