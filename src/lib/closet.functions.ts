@@ -3,6 +3,7 @@ import { requireAccess } from "@/lib/owner-middleware";
 import { z } from "zod";
 import { appendForecast } from "@/lib/weather";
 import { pickStyles } from "@/lib/styles";
+import { shoeField, withFootwear } from "@/lib/footwear";
 
 type InventoryItem = { name: string; category: string; color: string | null };
 
@@ -24,7 +25,7 @@ Responda em português do Brasil com até 8 tópicos curtos, cada um uma ideia c
 
 /** Regras de montagem comuns a todos os looks. */
 const LOOK_RULES =
-  "Cada look tem de 2 a 6 peças coerentes: uma parte de cima (pode ter camisa por cima de camiseta), opcionalmente uma camada externa (jaqueta, casaco, moletom aberto) quando o clima ou o estilo pedir, uma parte de baixo ou vestido, um calçado quando houver no closet e até 2 acessórios (touca, manta, boné, cinto etc.) quando somarem ao look. Não repita duas peças da mesma função sem motivo de estilo.";
+  "Cada look tem de 2 a 6 peças coerentes, contando o calçado: uma parte de cima (pode ter camisa por cima de camiseta), opcionalmente uma camada externa (jaqueta, casaco, moletom aberto) quando o clima ou o estilo pedir, uma parte de baixo ou vestido, sempre exatamente um calçado quando houver algum na lista (obrigatório, mesmo que o look já tenha 3 ou mais roupas) e até 2 acessórios (touca, manta, boné, cinto etc.) quando somarem ao look. Não repita duas peças da mesma função sem motivo de estilo. Se a resposta tiver o campo shoe_id, coloque nele o id do calçado do look, escolhido para combinar com as roupas, a ocasião e o clima.";
 
 // Formato exato gerado no envio: <id do usuário>/<uuid>.<extensão>. Barra "../" e subpastas.
 const IMAGE_PATH =
@@ -262,6 +263,7 @@ export const createOutfit = createServerFn({ method: "POST" })
     const { getForecast } = await import("./weather.server");
     const { forecast, advice, warning } = await getForecast(data.city, data.date);
     const note = forecast ? { weather_note: { type: "string" } } : {};
+    const shoe = shoeField(garments);
 
     await context.cota.verificar();
     const styles = pickStyles(1);
@@ -274,6 +276,7 @@ export const createOutfit = createServerFn({ method: "POST" })
       description: string;
       styling_tips: string;
       garment_ids: string[];
+      shoe_id?: string;
     }>({
       schemaName: "outfit",
       schema: {
@@ -285,8 +288,16 @@ export const createOutfit = createServerFn({ method: "POST" })
           description: { type: "string" },
           styling_tips: { type: "string" },
           garment_ids: { type: "array", items: { type: "string" } },
+          ...shoe,
         },
-        required: [...Object.keys(note), "title", "description", "styling_tips", "garment_ids"],
+        required: [
+          ...Object.keys(note),
+          "title",
+          "description",
+          "styling_tips",
+          "garment_ids",
+          ...Object.keys(shoe),
+        ],
       },
       input: [
         {
@@ -311,8 +322,7 @@ export const createOutfit = createServerFn({ method: "POST" })
     });
     await context.cota.registrar();
 
-    const valid = new Set(garments.map((g) => g.id));
-    const ids = look.garment_ids.filter((id) => valid.has(id));
+    const ids = withFootwear(look, garments);
     if (ids.length === 0) throw new Error("A IA não conseguiu montar um look com as peças atuais.");
 
     const { data: row, error: insertError } = await supabase
@@ -526,6 +536,7 @@ export const suggestOutfits = createServerFn({ method: "POST" })
     const { getForecast } = await import("./weather.server");
     const { forecast, advice, warning } = await getForecast(data.city, data.date);
     const note = forecast ? { weather_note: { type: "string" } } : {};
+    const shoe = shoeField(garments);
     await context.cota.verificar();
     const styles = pickStyles(3);
     const inspiration = await searchInspiration(
@@ -539,6 +550,7 @@ export const suggestOutfits = createServerFn({ method: "POST" })
         description: string;
         styling_tips: string;
         garment_ids: string[];
+        shoe_id?: string;
       }[];
     }>({
       schemaName: "outfit_suggestions",
@@ -559,6 +571,7 @@ export const suggestOutfits = createServerFn({ method: "POST" })
                 "description",
                 "styling_tips",
                 "garment_ids",
+                ...Object.keys(shoe),
               ],
               properties: {
                 ...note,
@@ -567,6 +580,7 @@ export const suggestOutfits = createServerFn({ method: "POST" })
                 description: { type: "string" },
                 styling_tips: { type: "string" },
                 garment_ids: { type: "array", items: { type: "string" } },
+                ...shoe,
               },
             },
           },
@@ -594,7 +608,6 @@ export const suggestOutfits = createServerFn({ method: "POST" })
       ],
     });
     await context.cota.registrar();
-    const valid = new Set(garments.map((g) => g.id));
     const rows = (result.looks ?? [])
       .slice(0, 3)
       .map((l) => ({
@@ -603,7 +616,7 @@ export const suggestOutfits = createServerFn({ method: "POST" })
         request: `Sugestão: ${l.occasion}`.slice(0, 400),
         description: appendForecast(withNote(l), forecast),
         styling_tips: l.styling_tips,
-        garment_ids: l.garment_ids.filter((id) => valid.has(id)),
+        garment_ids: withFootwear(l, garments),
       }))
       .filter((r) => {
         if (r.garment_ids.length < 2) return false;
