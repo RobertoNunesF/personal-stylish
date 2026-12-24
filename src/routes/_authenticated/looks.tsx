@@ -236,6 +236,7 @@ function LooksPage() {
             ))}
           </div>
           <Button
+            variant="outline"
             className="h-11 w-full shrink-0 rounded-xl sm:h-9 sm:w-auto sm:rounded-md"
             disabled={mutation.isPending || request.trim().length < 3}
             onClick={() => {

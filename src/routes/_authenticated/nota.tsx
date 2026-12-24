@@ -102,6 +102,7 @@ function NotaPage() {
             maxLength={300}
           />
           <Button
+            variant="outline"
             className="w-full"
             disabled={!preview || mutation.isPending}
             onClick={() => preview && mutation.mutate(preview)}
