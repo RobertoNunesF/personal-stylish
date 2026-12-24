@@ -13,9 +13,9 @@ import { TONE_BG, TONE_TEXT, scoreTone } from "@/lib/arara-colors";
 export const Route = createFileRoute("/_authenticated/nota")({
   head: () => ({
     meta: [
-      { title: "Nota do outfit — Arara" },
+      { title: "Arara · Nota do outfit" },
       { name: "description", content: "Envie a foto de um look e receba uma nota de 1 a 10 com dicas para melhorar." },
-      { property: "og:title", content: "Nota do outfit — Arara" },
+      { property: "og:title", content: "Arara · Nota do outfit" },
       { property: "og:description", content: "Envie a foto de um look e receba uma nota de 1 a 10 com dicas para melhorar." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

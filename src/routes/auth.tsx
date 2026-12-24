@@ -13,12 +13,12 @@ import { LogoMark } from "@/components/logo";
 export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
-      { title: "Entrar na Arara — vista o que você já tem" },
+      { title: "Arara · Entrar" },
       {
         name: "description",
         content: "Acesse seu closet digital e monte looks com as roupas que você já tem.",
       },
-      { property: "og:title", content: "Entrar na Arara" },
+      { property: "og:title", content: "Arara · Entrar" },
       {
         property: "og:description",
         content: "Acesse seu closet digital e monte looks com as roupas que você já tem.",
