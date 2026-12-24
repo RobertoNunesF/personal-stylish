@@ -447,10 +447,14 @@ function ClosetPage() {
                 <Button
                   key={key}
                   size="sm"
-                  variant={category === key ? "default" : "outline"}
+                  variant="outline"
                   onClick={() => setCategory(key)}
                   aria-pressed={category === key}
-                  className="h-10 shrink-0 rounded-full px-4 text-sm sm:h-8 sm:px-3 sm:text-xs"
+                  className={`h-10 shrink-0 rounded-full px-4 text-sm sm:h-8 sm:px-3 sm:text-xs ${
+                    category === key
+                      ? "border-arara-vermelho bg-arara-vermelho text-white hover:bg-arara-vermelho/90 hover:text-white"
+                      : ""
+                  }`}
                 >
                   {label} <span className="opacity-60">{count}</span>
                 </Button>

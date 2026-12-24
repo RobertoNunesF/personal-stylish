@@ -89,7 +89,7 @@ function PasswordStrength({ password }: { password: string }) {
         (/[a-z]/i.test(password) && /\d/.test(password) ? 1 : 0) +
         (password.length >= 12 || /[^a-z0-9]/i.test(password) ? 1 : 0);
   const label = ["Muito curta", "Fraca", "Boa", "Forte"][score];
-  const color = ["bg-destructive", "bg-destructive", "bg-accent", "bg-emerald-600"][score];
+  const color = ["bg-arara-vermelho", "bg-arara-vermelho", "bg-arara-dourado", "bg-arara-azul"][score];
   return (
     <div className="flex items-center gap-3 pt-1" aria-live="polite">
       <div className="grid flex-1 grid-cols-3 gap-1.5">

@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { DEFAULT_CITY, MAX_FORECAST_DAYS, splitForecast } from "@/lib/weather";
 import { CloudSun, Loader2, Sparkles } from "lucide-react";
+import { TONE_BG, occasionTone } from "@/lib/arara-colors";
 
 export const Route = createFileRoute("/_authenticated/looks")({
   head: () => ({
@@ -292,7 +293,15 @@ function LooksPage() {
             const { text, forecast } = splitForecast(o.description);
             return (
               <article key={o.id}>
-                <p className="eyebrow">{o.request}</p>
+                <p className="eyebrow flex items-center gap-2">
+                  {isSuggested(o) ? (
+                    <span
+                      aria-hidden
+                      className={`size-2 rounded-full ${TONE_BG[occasionTone(o.request.replace(/^Sugestão:\s*/, ""))]}`}
+                    />
+                  ) : null}
+                  {o.request}
+                </p>
                 <h2 className="mt-1 text-3xl">{o.title}</h2>
                 <div className="mt-5 grid gap-6 md:grid-cols-[1.1fr_1fr]">
                   <div className="grid grid-cols-3 gap-3">
