@@ -233,3 +233,11 @@
     animation: none;
   }
 }
+
+/* Rolagem lateral sem a barra visível (filtros do closet no celular). */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}

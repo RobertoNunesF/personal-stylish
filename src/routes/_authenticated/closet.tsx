@@ -34,6 +34,10 @@ import {
 } from "@/components/ui/dialog";
 import { Camera, Trash2, Plus, Loader2, Pencil } from "lucide-react";
 
+/** Botões de cada peça: compactos e agrupados numa pílula no celular, quadrados a partir de sm. */
+const PIECE_ACTION =
+  "size-8 rounded-full bg-transparent shadow-none hover:bg-secondary sm:size-9 sm:rounded-md sm:bg-secondary sm:shadow-sm [&_svg]:size-3.5 sm:[&_svg]:size-4";
+
 export const Route = createFileRoute("/_authenticated/closet")({
   head: () => ({
     meta: [
@@ -429,13 +433,28 @@ function ClosetPage() {
           </div>
         ) : (
           <>
-            <div className="mb-7 flex gap-2 overflow-x-auto pb-2" aria-label="Filtrar peças por categoria">
-              <Button size="sm" variant={category === "all" ? "default" : "outline"} onClick={() => setCategory("all")}>
-                Todas <span className="ml-1 opacity-70">{garments.length}</span>
-              </Button>
-              {categories.map((item) => (
-                <Button key={item} size="sm" variant={category === item ? "default" : "outline"} onClick={() => setCategory(item)}>
-                  {CATEGORY_LABELS[item] ?? item} <span className="ml-1 opacity-70">{garments.filter((g) => g.category === item).length}</span>
+            {/* Filtros: rolam de lado até a borda da tela no celular; a partir de sm, quebram em linhas. */}
+            <div
+              className="no-scrollbar -mx-5 mb-7 flex gap-2 overflow-x-auto px-5 [mask-image:linear-gradient(to_right,transparent,black_1.25rem,black_calc(100%-2rem),transparent)] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:[mask-image:none]"
+              aria-label="Filtrar peças por categoria"
+            >
+              {[
+                { key: "all", label: "Todas", count: garments.length },
+                ...categories.map((item) => ({
+                  key: item,
+                  label: CATEGORY_LABELS[item] ?? item,
+                  count: garments.filter((g) => g.category === item).length,
+                })),
+              ].map(({ key, label, count }) => (
+                <Button
+                  key={key}
+                  size="sm"
+                  variant={category === key ? "default" : "outline"}
+                  onClick={() => setCategory(key)}
+                  aria-pressed={category === key}
+                  className="h-10 shrink-0 rounded-full px-4 text-sm sm:h-8 sm:px-3 sm:text-xs"
+                >
+                  {label} <span className="opacity-60">{count}</span>
                 </Button>
               ))}
             </div>
@@ -451,10 +470,11 @@ function ClosetPage() {
                       className="h-full w-full object-cover"
                     />
                   ) : null}
-                  <div className="absolute right-2 top-2 flex gap-1 opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
+                  <div className="absolute right-1.5 top-1.5 flex rounded-full bg-card/85 p-0.5 shadow-sm backdrop-blur transition-opacity sm:right-2 sm:top-2 sm:gap-1 sm:rounded-none sm:bg-transparent sm:p-0 sm:opacity-0 sm:shadow-none sm:backdrop-blur-none sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
                     <Button
                       size="icon"
                       variant="secondary"
+                      className={PIECE_ACTION}
                       onClick={() => {
                         photoTarget.current = g;
                         photoRef.current?.click();
@@ -464,10 +484,10 @@ function ClosetPage() {
                     >
                       <Camera className="h-4 w-4" />
                     </Button>
-                    <Button size="icon" variant="secondary" onClick={() => setEditing(g)} aria-label={`Editar ${g.name}`}>
+                    <Button size="icon" variant="secondary" className={PIECE_ACTION} onClick={() => setEditing(g)} aria-label={`Editar ${g.name}`}>
                       <Pencil className="h-4 w-4" />
                     </Button>
-                    <Button size="icon" variant="secondary" onClick={() => setRemoving(g)} aria-label={`Excluir ${g.name}`} title="Excluir peça">
+                    <Button size="icon" variant="secondary" className={PIECE_ACTION} onClick={() => setRemoving(g)} aria-label={`Excluir ${g.name}`} title="Excluir peça">
                       <Trash2 className="h-4 w-4" />
                     </Button>
                   </div>
