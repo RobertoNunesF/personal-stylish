@@ -15,13 +15,13 @@ import { CloudSun, Loader2, Sparkles } from "lucide-react";
 export const Route = createFileRoute("/_authenticated/looks")({
   head: () => ({
     meta: [
-      { title: "Looks montados por IA — Atelier" },
+      { title: "Looks montados por IA — Arara" },
       {
         name: "description",
         content:
           "Peça um look para trabalho, estágio ou faculdade e receba combinações com as peças do seu closet.",
       },
-      { property: "og:title", content: "Looks montados por IA — Atelier" },
+      { property: "og:title", content: "Looks montados por IA — Arara" },
       {
         property: "og:description",
         content:
@@ -220,18 +220,22 @@ function LooksPage() {
             className="mt-2 resize-none border-0 bg-transparent p-0 shadow-none focus-visible:ring-0"
           />
         </div>
-        <div className="mt-4 flex flex-wrap items-center gap-2">
-          {SUGGESTIONS.map((s) => (
-            <button
-              key={s}
-              onClick={() => setRequest(s)}
-              className="rounded-full border border-border px-3 py-1 text-xs text-muted-foreground transition-colors hover:border-accent hover:text-foreground"
-            >
-              {s}
-            </button>
-          ))}
+        {/* Celular: sugestões em cima e "Criar look" largo embaixo; a partir de sm, lado a lado. */}
+        <div className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-center">
+          <div className="flex flex-wrap gap-2 sm:flex-1">
+            {SUGGESTIONS.map((s) => (
+              <button
+                key={s}
+                type="button"
+                onClick={() => setRequest(s)}
+                className="min-h-9 rounded-full border border-border px-3.5 py-1.5 text-sm text-muted-foreground transition-colors hover:border-accent hover:text-foreground sm:min-h-0 sm:px-3 sm:py-1 sm:text-xs"
+              >
+                {s}
+              </button>
+            ))}
+          </div>
           <Button
-            className="ml-auto"
+            className="h-11 w-full shrink-0 rounded-xl sm:h-9 sm:w-auto sm:rounded-md"
             disabled={mutation.isPending || request.trim().length < 3}
             onClick={() => {
               const prefs = preferences.trim();

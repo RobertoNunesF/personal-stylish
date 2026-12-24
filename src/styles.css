@@ -168,3 +168,76 @@
   border-top: 1px solid var(--color-border);
 }
 
+
+/* Página de login: cabides balançando, brilho no espelho e etiqueta da peça. */
+.atelier-hanger {
+  transform-origin: 6px 88px;
+  animation: atelier-sway 5s ease-in-out infinite;
+}
+
+.atelier-hanger:hover,
+.atelier-hanger:focus-visible {
+  animation-duration: 1.6s;
+}
+
+.atelier-hanger:focus-visible path:first-child {
+  stroke: var(--color-accent);
+}
+
+.atelier-glint {
+  animation: atelier-glint 7s ease-in-out infinite;
+}
+
+.atelier-tag {
+  transform-origin: 14px 116px;
+  animation: atelier-tag-in 400ms ease-out;
+}
+
+@keyframes atelier-sway {
+  0%,
+  100% {
+    transform: rotate(-1.6deg);
+  }
+  50% {
+    transform: rotate(1.6deg);
+  }
+}
+
+@keyframes atelier-glint {
+  0%,
+  55% {
+    transform: translate(-90px, 90px);
+    opacity: 0;
+  }
+  65% {
+    opacity: 1;
+  }
+  85%,
+  100% {
+    transform: translate(130px, 220px);
+    opacity: 0;
+  }
+}
+
+@keyframes atelier-tag-in {
+  from {
+    transform: rotate(-25deg);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .atelier-hanger,
+  .atelier-glint,
+  .atelier-tag {
+    animation: none;
+  }
+}
+
+/* Rolagem lateral sem a barra visível (filtros do closet no celular). */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}

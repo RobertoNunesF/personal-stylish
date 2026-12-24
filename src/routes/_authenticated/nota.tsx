@@ -12,9 +12,9 @@ import { Camera, Loader2 } from "lucide-react";
 export const Route = createFileRoute("/_authenticated/nota")({
   head: () => ({
     meta: [
-      { title: "Nota do outfit — Atelier" },
+      { title: "Nota do outfit — Arara" },
       { name: "description", content: "Envie a foto de um look e receba uma nota de 1 a 10 com dicas para melhorar." },
-      { property: "og:title", content: "Nota do outfit — Atelier" },
+      { property: "og:title", content: "Nota do outfit — Arara" },
       { property: "og:description", content: "Envie a foto de um look e receba uma nota de 1 a 10 com dicas para melhorar." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

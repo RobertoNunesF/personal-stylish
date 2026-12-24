@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Ícone da Arara: cabide creme com gancho caramelo. Fundo sangrado (maskable); a versão
+       arredondada é gerada pelo gerar.sh. O desenho fica dentro da zona segura de 80%. -->
+  <rect width="512" height="512" rx="112" fill="#281c17"/>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M256 226 V204 C256 160 306 156 306 194" stroke="#ca9877" stroke-width="22"/>
+    <path d="M256 226 L112 330 C100 340 104 350 120 350 H392 C408 350 412 340 400 330 Z" stroke="#f9f6f0" stroke-width="22"/>
+  </g>
+</svg>

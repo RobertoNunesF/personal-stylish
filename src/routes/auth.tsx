@@ -6,16 +6,18 @@ import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { ArrowRight, Eye, EyeOff, Info, Loader2, LockKeyhole, Mail } from "lucide-react";
+import { MirrorScene, PickedStyle, RackScene } from "@/components/auth-illustrations";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
-      { title: "Entrar no Atelier — closet inteligente" },
+      { title: "Entrar na Arara — vista o que você já tem" },
       {
         name: "description",
         content: "Acesse seu closet digital e monte looks com as roupas que você já tem.",
       },
-      { property: "og:title", content: "Entrar no Atelier" },
+      { property: "og:title", content: "Entrar na Arara" },
       {
         property: "og:description",
         content: "Acesse seu closet digital e monte looks com as roupas que você já tem.",
@@ -73,6 +75,35 @@ function AppleIcon() {
   );
 }
 
+/** Campo alto e arredondado, com espaço para o ícone à esquerda. */
+const FIELD =
+  "h-11 rounded-xl bg-background/60 pl-10 text-sm focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30";
+
+/** Força da senha nova: tamanho, letras com números e símbolos. */
+function PasswordStrength({ password }: { password: string }) {
+  const score =
+    password.length < 8
+      ? 0
+      : 1 +
+        (/[a-z]/i.test(password) && /\d/.test(password) ? 1 : 0) +
+        (password.length >= 12 || /[^a-z0-9]/i.test(password) ? 1 : 0);
+  const label = ["Muito curta", "Fraca", "Boa", "Forte"][score];
+  const color = ["bg-destructive", "bg-destructive", "bg-accent", "bg-emerald-600"][score];
+  return (
+    <div className="flex items-center gap-3 pt-1" aria-live="polite">
+      <div className="grid flex-1 grid-cols-3 gap-1.5">
+        {[0, 1, 2].map((i) => (
+          <span
+            key={i}
+            className={`h-1 rounded-full transition-colors duration-300 ${i < Math.max(score, 1) ? color : "bg-border"}`}
+          />
+        ))}
+      </div>
+      <span className="w-20 text-right text-xs text-muted-foreground">{label}</span>
+    </div>
+  );
+}
+
 function AuthPage() {
   const { session, loading } = useAuth();
   const navigate = useNavigate();
@@ -80,6 +111,8 @@ function AuthPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState<"email" | "google" | null>(null);
+  const [picked, setPicked] = useState<number | null>(null);
+  const [showPassword, setShowPassword] = useState(false);
 
   useEffect(() => {
     if (!loading && session) navigate({ to: "/closet", replace: true });
@@ -133,102 +166,188 @@ function AuthPage() {
   const creating = mode === "criar";
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center px-5 py-16">
+    <div className="flex min-h-screen flex-col items-center justify-center px-5 py-12">
       <Link to="/" className="font-display text-3xl">
-        Atelier
+        Arara
       </Link>
-      <p className="eyebrow mt-3">closet inteligente</p>
+      <p className="eyebrow mt-3">vista o que você já tem</p>
 
-      <div className="mt-10 w-full max-w-sm rounded-sm border border-border bg-card p-7">
-        <div className="mb-6 grid grid-cols-2 border-b border-border" role="tablist">
-          {(
-            [
-              ["entrar", "Entrar"],
-              ["criar", "Criar conta"],
-            ] as const
-          ).map(([value, label]) => (
-            <button
-              key={value}
-              type="button"
-              role="tab"
-              aria-selected={mode === value}
-              onClick={() => setMode(value)}
-              className={`-mb-px border-b-2 pb-2 text-sm transition-colors ${mode === value ? "border-foreground text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"}`}
+      <div className="mt-8 grid w-full max-w-sm items-center gap-8 lg:mt-10 lg:max-w-4xl lg:grid-cols-[1.1fr_1fr] lg:gap-14">
+        {/* Ilustração: espelho para quem volta, arara de estilos para quem chega. */}
+        <figure className="relative mx-auto w-full max-w-[15rem] lg:max-w-none">
+          <div className="relative aspect-[400/480] w-full">
+            <MirrorScene
+              className={`absolute inset-0 h-full w-full transition-all duration-500 ${creating ? "pointer-events-none translate-y-2 opacity-0" : "opacity-100"}`}
+            />
+            <div
+              aria-hidden={!creating}
+              inert={!creating}
+              className={`absolute inset-0 transition-all duration-500 ${creating ? "opacity-100" : "pointer-events-none translate-y-2 opacity-0"}`}
             >
-              {label}
-            </button>
-          ))}
-        </div>
-        <p className="text-sm text-muted-foreground">
-          {creating
-            ? "Por enquanto, o Atelier é só para convidados. Use o e-mail em que você recebeu o convite."
-            : "Suas peças ficam salvas e privadas na sua conta."}
-        </p>
-
-        <form onSubmit={submit} className="mt-6 space-y-4">
-          <div className="space-y-1.5">
-            <Label htmlFor="email">E-mail</Label>
-            <Input
-              id="email"
-              type="email"
-              autoComplete="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="voce@email.com"
-            />
+              <RackScene className="h-full w-full" picked={picked} onPick={setPicked} />
+            </div>
           </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="password">Senha</Label>
-            <Input
-              id="password"
-              type="password"
-              autoComplete={creating ? "new-password" : "current-password"}
-              required
-              minLength={creating ? 8 : 6}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder={creating ? "mínimo 8 caracteres" : "sua senha"}
-            />
-          </div>
-          <Button type="submit" disabled={busy !== null} className="w-full">
-            {busy === "email" ? "Aguarde..." : creating ? "Criar conta" : "Entrar"}
-          </Button>
-        </form>
+          <figcaption className="eyebrow mt-3 text-center" aria-live="polite">
+            {!creating ? "de volta ao seu espelho" : <PickedStyle picked={picked} />}
+          </figcaption>
+        </figure>
 
-        <div className="my-5 flex items-center gap-3">
-          <span className="h-px flex-1 bg-border" />
-          <span className="eyebrow">ou</span>
-          <span className="h-px flex-1 bg-border" />
-        </div>
-
-        <div className="grid grid-cols-2 gap-3">
-          <Button type="button" variant="outline" onClick={google} disabled={busy !== null}>
-            <GoogleIcon />
-            {busy === "google" ? "Abrindo..." : "Google"}
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            disabled
-            aria-label="Entrar com Apple, em breve"
-            title="Em breve"
-            className="relative"
+        <div className="w-full rounded-2xl border border-border/70 bg-card/90 p-7 shadow-[0_30px_70px_-40px_oklch(0.3_0.03_50/0.45)] backdrop-blur sm:p-8">
+          {/* Seletor em pílula com indicador deslizante */}
+          <div
+            className="relative grid grid-cols-2 rounded-full bg-secondary p-1 text-sm"
+            role="tablist"
+            aria-label="Entrar ou criar conta"
           >
-            <AppleIcon />
-            Apple
-            <span className="absolute -right-2 -top-2.5 rounded-full bg-accent px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-accent-foreground">
-              Em breve
-            </span>
-          </Button>
-        </div>
+            <span
+              aria-hidden
+              className={`absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-full bg-card shadow-sm transition-transform duration-300 ease-out ${creating ? "translate-x-full" : ""}`}
+            />
+            {(
+              [
+                ["entrar", "Entrar"],
+                ["criar", "Criar conta"],
+              ] as const
+            ).map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                role="tab"
+                aria-selected={mode === value}
+                onClick={() => setMode(value)}
+                className={`relative z-10 rounded-full py-2 font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${mode === value ? "text-foreground" : "text-muted-foreground hover:text-foreground"}`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
 
-        {creating ? (
-          <p className="mt-6 text-xs leading-relaxed text-muted-foreground">
-            As fotos que você enviar são analisadas pela IA do Google (Gemini), que pode usá-las
-            para melhorar os produtos dele. Envie só fotos de roupas, sem pessoas.
+          <div key={mode} className="animate-in fade-in slide-in-from-bottom-1 duration-300">
+            <h2 className="mt-7 text-3xl leading-tight">
+              {creating ? "Comece seu closet" : "Que bom te ver de novo"}
+            </h2>
+            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+              {creating
+                ? "Por enquanto, a Arara é só para convidados. Use o e-mail em que você recebeu o convite."
+                : "Entre para ver suas peças e montar o look de hoje."}
+            </p>
+          </div>
+
+          <div className="mt-6 grid grid-cols-2 gap-3">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={google}
+              disabled={busy !== null}
+              className="h-11 rounded-xl bg-background/60"
+            >
+              {busy === "google" ? <Loader2 className="animate-spin" /> : <GoogleIcon />}
+              {busy === "google" ? "Abrindo..." : "Google"}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              disabled
+              aria-label="Entrar com Apple, em breve"
+              title="Em breve"
+              className="h-11 rounded-xl bg-background/60"
+            >
+              <AppleIcon />
+              Apple
+              <span className="rounded-full bg-accent/25 px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wide">
+                em breve
+              </span>
+            </Button>
+          </div>
+
+          <div className="my-6 flex items-center gap-3">
+            <span className="h-px flex-1 bg-border" />
+            <span className="eyebrow">ou com e-mail</span>
+            <span className="h-px flex-1 bg-border" />
+          </div>
+
+          <form onSubmit={submit} className="space-y-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="email">E-mail</Label>
+              <div className="relative">
+                <Mail className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  id="email"
+                  type="email"
+                  autoComplete="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="voce@email.com"
+                  className={FIELD}
+                />
+              </div>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="password">Senha</Label>
+              <div className="relative">
+                <LockKeyhole className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  id="password"
+                  type={showPassword ? "text" : "password"}
+                  autoComplete={creating ? "new-password" : "current-password"}
+                  required
+                  minLength={creating ? 8 : 6}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder={creating ? "mínimo 8 caracteres" : "sua senha"}
+                  className={`${FIELD} pr-11`}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
+                  aria-pressed={showPassword}
+                  className="absolute right-1.5 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                </button>
+              </div>
+              {creating && password ? <PasswordStrength password={password} /> : null}
+            </div>
+            <Button
+              type="submit"
+              disabled={busy !== null}
+              className="group h-11 w-full rounded-xl text-sm tracking-wide"
+            >
+              {busy === "email" ? (
+                <>
+                  <Loader2 className="animate-spin" />
+                  Aguarde...
+                </>
+              ) : (
+                <>
+                  {creating ? "Criar conta" : "Entrar"}
+                  <ArrowRight className="transition-transform group-hover:translate-x-0.5" />
+                </>
+              )}
+            </Button>
+          </form>
+
+          <p className="mt-6 flex gap-2.5 rounded-xl bg-secondary/70 p-3.5 text-xs leading-relaxed text-muted-foreground">
+            <Info className="mt-0.5 size-3.5 shrink-0 text-accent" />
+            <span>
+              As fotos que você enviar são analisadas pela IA do Google (Gemini), que pode usá-las
+              para melhorar os produtos dele. Envie só fotos de roupas, sem pessoas.
+            </span>
           </p>
-        ) : null}
+
+          <p className="mt-6 text-center text-sm text-muted-foreground">
+            {creating ? "Já tem conta?" : "Ainda não tem conta?"}{" "}
+            <button
+              type="button"
+              onClick={() => setMode(creating ? "entrar" : "criar")}
+              className="font-medium text-foreground underline decoration-accent underline-offset-4 hover:decoration-2"
+            >
+              {creating ? "Entrar" : "Criar conta"}
+            </button>
+          </p>
+        </div>
       </div>
     </div>
   );

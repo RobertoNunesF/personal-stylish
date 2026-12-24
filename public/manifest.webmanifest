@@ -1,0 +1,40 @@
+{
+  "id": "/",
+  "name": "Arara — vista o que você já tem",
+  "short_name": "Arara",
+  "description": "Seu closet com IA: fotografe suas roupas e receba looks com as peças que você já tem.",
+  "lang": "pt-BR",
+  "dir": "ltr",
+  "start_url": "/closet",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f9f6f0",
+  "theme_color": "#f9f6f0",
+  "categories": ["lifestyle", "shopping"],
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    {
+      "src": "/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ],
+  "shortcuts": [
+    {
+      "name": "Meu closet",
+      "url": "/closet",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }]
+    },
+    { "name": "Looks", "url": "/looks", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] },
+    {
+      "name": "Nota do outfit",
+      "short_name": "Nota",
+      "url": "/nota",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }]
+    }
+  ]
+}
