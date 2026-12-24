@@ -4,6 +4,8 @@ import { LogOut, Shirt, Sparkles, Star } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { InstallBanner } from "@/components/install-banner";
+import { LogoMark } from "@/components/logo";
+import { AraraStripe } from "@/components/arara-stripe";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
@@ -26,7 +28,8 @@ function AuthenticatedLayout() {
 
   if (loading || !session) {
     return (
-      <div className="flex min-h-screen items-center justify-center">
+      <div className="flex min-h-screen flex-col items-center justify-center gap-4">
+        <LogoMark className="h-12 w-auto animate-pulse" />
         <p className="eyebrow">carregando</p>
       </div>
     );
@@ -39,10 +42,13 @@ function AuthenticatedLayout() {
   ] as const;
 
   return (
-    <div className="min-h-screen">
-      <header className="sticky top-0 z-20 border-b border-border bg-background/85 pt-[env(safe-area-inset-top)] backdrop-blur">
+    // overflow-x-clip: nenhum elemento alarga a página no celular (o Safari aumentaria o zoom);
+    // diferente de hidden, não quebra o cabeçalho sticky.
+    <div className="min-h-screen overflow-x-clip">
+      <header className="sticky top-0 z-20 bg-background/85 pt-[env(safe-area-inset-top)] backdrop-blur">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-5 py-3 md:py-4">
-          <Link to="/" className="font-display text-2xl leading-none">
+          <Link to="/" className="flex items-center gap-2 font-display text-2xl leading-none">
+            <LogoMark className="h-7 w-auto" />
             Arara
           </Link>
           <nav className="flex items-center gap-1 md:gap-5" aria-label="Principal">
@@ -53,7 +59,7 @@ function AuthenticatedLayout() {
                 to={tab.to}
                 className={`hidden md:inline ${
                   pathname === tab.to
-                    ? "border-b border-accent pb-0.5 text-sm text-foreground"
+                    ? "border-b-2 border-arara-vermelho pb-0.5 text-sm text-foreground"
                     : "pb-0.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
                 }`}
               >
@@ -70,6 +76,7 @@ function AuthenticatedLayout() {
             </button>
           </nav>
         </div>
+        <AraraStripe className="h-[2px]" />
       </header>
       <InstallBanner />
       <main className="mx-auto max-w-5xl px-5 pb-[calc(6.5rem+env(safe-area-inset-bottom))] pt-8 md:pb-24 md:pt-10">
@@ -95,7 +102,7 @@ function AuthenticatedLayout() {
                 >
                   <span
                     className={`grid h-8 w-14 place-items-center rounded-full transition-colors ${
-                      active ? "bg-accent/25 text-foreground" : ""
+                      active ? "bg-arara-vermelho/12 text-arara-vermelho" : ""
                     }`}
                   >
                     <Icon className="size-5" strokeWidth={active ? 2.2 : 1.8} aria-hidden />

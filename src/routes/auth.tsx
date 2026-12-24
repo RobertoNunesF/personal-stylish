@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ArrowRight, Eye, EyeOff, Info, Loader2, LockKeyhole, Mail } from "lucide-react";
 import { MirrorScene, PickedStyle, RackScene } from "@/components/auth-illustrations";
+import { LogoMark } from "@/components/logo";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
@@ -88,7 +89,7 @@ function PasswordStrength({ password }: { password: string }) {
         (/[a-z]/i.test(password) && /\d/.test(password) ? 1 : 0) +
         (password.length >= 12 || /[^a-z0-9]/i.test(password) ? 1 : 0);
   const label = ["Muito curta", "Fraca", "Boa", "Forte"][score];
-  const color = ["bg-destructive", "bg-destructive", "bg-accent", "bg-emerald-600"][score];
+  const color = ["bg-arara-vermelho", "bg-arara-vermelho", "bg-arara-dourado", "bg-arara-azul"][score];
   return (
     <div className="flex items-center gap-3 pt-1" aria-live="polite">
       <div className="grid flex-1 grid-cols-3 gap-1.5">
@@ -167,7 +168,8 @@ function AuthPage() {
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center px-5 py-12">
-      <Link to="/" className="font-display text-3xl">
+      <Link to="/" className="flex flex-col items-center gap-2 font-display text-3xl">
+        <LogoMark className="h-12 w-auto" />
         Arara
       </Link>
       <p className="eyebrow mt-3">vista o que você já tem</p>

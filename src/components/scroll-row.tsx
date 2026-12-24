@@ -1,11 +1,4 @@
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type CSSProperties,
-  type ReactNode,
-} from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -65,22 +58,33 @@ export function ScrollRow({
     el.scrollBy({ left: direction * el.clientWidth * 0.7, behavior: "smooth" });
   }
 
-  const fade = `linear-gradient(to right, ${edges.start ? "transparent, black 3rem" : "black, black"}, ${
-    edges.end ? "black calc(100% - 3.5rem), transparent" : "black"
-  })`;
-
   return (
-    <div className={cn("relative -mx-5 sm:mx-0", className)}>
+    // Sem mask-image: no Safari do iPhone, um contêiner com rolagem e máscara deixa de recortar
+    // o conteúdo e alarga a página. O esmaecido vem de faixas em degradê por cima das bordas.
+    <div className={cn("relative -mx-5 overflow-hidden sm:mx-0 sm:overflow-visible", className)}>
       <div
         ref={ref}
         onScroll={measure}
         role="group"
         aria-label={label}
-        style={{ "--fade": fade } as CSSProperties}
-        className="no-scrollbar flex gap-2 overflow-x-auto px-5 [mask-image:var(--fade)] sm:flex-wrap sm:overflow-visible sm:px-0 sm:[mask-image:none]"
+        className="no-scrollbar flex gap-2 overflow-x-auto overscroll-x-contain px-5 sm:flex-wrap sm:overflow-visible sm:px-0"
       >
         {children}
       </div>
+      <span
+        aria-hidden
+        className={cn(
+          "pointer-events-none absolute inset-y-0 left-0 w-12 bg-gradient-to-r from-background to-transparent transition-opacity duration-200 sm:hidden",
+          edges.start ? "opacity-100" : "opacity-0",
+        )}
+      />
+      <span
+        aria-hidden
+        className={cn(
+          "pointer-events-none absolute inset-y-0 right-0 w-16 bg-gradient-to-l from-background to-transparent transition-opacity duration-200 sm:hidden",
+          edges.end ? "opacity-100" : "opacity-0",
+        )}
+      />
       {(
         [
           ["start", -1, ChevronLeft, "left-1.5", "Ver filtros anteriores"],

@@ -389,7 +389,7 @@ function ClosetPage() {
       <p className="eyebrow">guarda-roupa</p>
       <div className="mt-2 flex flex-wrap items-end justify-between gap-4">
         <h1 className="text-4xl sm:text-5xl">Meu closet</h1>
-        <Button onClick={() => inputRef.current?.click()} disabled={uploading > 0}>
+        <Button variant="outline" onClick={() => inputRef.current?.click()} disabled={uploading > 0}>
           {uploading > 0 ? (
             <>
               <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Analisando {uploading}
@@ -447,10 +447,14 @@ function ClosetPage() {
                 <Button
                   key={key}
                   size="sm"
-                  variant={category === key ? "default" : "outline"}
+                  variant="outline"
                   onClick={() => setCategory(key)}
                   aria-pressed={category === key}
-                  className="h-10 shrink-0 rounded-full px-4 text-sm sm:h-8 sm:px-3 sm:text-xs"
+                  className={`h-10 shrink-0 rounded-full px-4 text-sm sm:h-8 sm:px-3 sm:text-xs ${
+                    category === key
+                      ? "border-arara-vermelho bg-arara-vermelho text-white hover:bg-arara-vermelho/90 hover:text-white"
+                      : ""
+                  }`}
                 >
                   {label} <span className="opacity-60">{count}</span>
                 </Button>
@@ -560,10 +564,10 @@ function ClosetPage() {
             </div>
           ) : null}
           <DialogFooter className="gap-2">
-            <Button variant="outline" disabled={swapMutation.isPending} onClick={() => setSwap(null)}>
+            <Button variant="ghost" disabled={swapMutation.isPending} onClick={() => setSwap(null)}>
               Cancelar
             </Button>
-            <Button disabled={swapMutation.isPending} onClick={() => swap && swapMutation.mutate(swap)}>
+            <Button variant="outline" disabled={swapMutation.isPending} onClick={() => swap && swapMutation.mutate(swap)}>
               {swapMutation.isPending ? "Trocando..." : "Usar a nova"}
             </Button>
           </DialogFooter>
@@ -589,8 +593,8 @@ function ClosetPage() {
               <div className="space-y-1.5"><Label htmlFor="edit-occasions">Ocasiões</Label><Input id="edit-occasions" name="occasions" defaultValue={editing.occasions.join(", ")} placeholder="casual, trabalho, festa" /></div>
               <div className="space-y-1.5"><Label htmlFor="edit-notes">Observações</Label><Textarea id="edit-notes" name="notes" defaultValue={editing.notes ?? ""} /></div>
               <DialogFooter>
-                <Button type="button" variant="outline" onClick={() => setEditing(null)}>Cancelar</Button>
-                <Button type="submit" disabled={updateMutation.isPending}>{updateMutation.isPending ? "Salvando..." : "Salvar alterações"}</Button>
+                <Button type="button" variant="ghost" onClick={() => setEditing(null)}>Cancelar</Button>
+                <Button type="submit" variant="outline" disabled={updateMutation.isPending}>{updateMutation.isPending ? "Salvando..." : "Salvar alterações"}</Button>
               </DialogFooter>
             </form>
           ) : null}

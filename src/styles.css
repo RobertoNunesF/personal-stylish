@@ -54,6 +54,10 @@
   --color-chart-3: var(--chart-3);
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
+  /* Cores da arara (logo): só para destaques com significado, nunca fundos grandes. */
+  --color-arara-vermelho: var(--arara-vermelho);
+  --color-arara-dourado: var(--arara-dourado);
+  --color-arara-azul: var(--arara-azul);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-primary: var(--sidebar-primary);
@@ -90,6 +94,9 @@
   --chart-3: oklch(0.398 0.07 227.392);
   --chart-4: oklch(0.828 0.189 84.429);
   --chart-5: oklch(0.769 0.188 70.08);
+  --arara-vermelho: oklch(0.561 0.14 33.5);
+  --arara-dourado: oklch(0.751 0.13 79.8);
+  --arara-azul: oklch(0.521 0.073 239.4);
   --sidebar: oklch(0.955 0.01 85);
   --sidebar-foreground: oklch(0.19 0.012 60);
   --sidebar-primary: oklch(0.24 0.02 45);

@@ -8,6 +8,7 @@ import { toSupportedImage } from "./closet";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Camera, Loader2 } from "lucide-react";
+import { TONE_BG, TONE_TEXT, scoreTone } from "@/lib/arara-colors";
 
 export const Route = createFileRoute("/_authenticated/nota")({
   head: () => ({
@@ -101,6 +102,7 @@ function NotaPage() {
             maxLength={300}
           />
           <Button
+            variant="outline"
             className="w-full"
             disabled={!preview || mutation.isPending}
             onClick={() => preview && mutation.mutate(preview)}
@@ -117,9 +119,33 @@ function NotaPage() {
 
         {result && (
           <div className="space-y-6 border border-border bg-card p-6">
-            <div className="flex items-baseline gap-2">
-              <span className="font-display text-7xl leading-none">{result.score}</span>
-              <span className="text-muted-foreground">/ 10</span>
+            <div>
+              <div className="flex items-baseline gap-2">
+                <span
+                  className={`font-display text-7xl leading-none ${TONE_TEXT[scoreTone(result.score)]}`}
+                >
+                  {result.score}
+                </span>
+                <span className="text-muted-foreground">/ 10</span>
+              </div>
+              {/* Medidor de 10 partes: vermelho até 4, dourado até 7, azul até 10. */}
+              <div
+                className="mt-4 grid grid-cols-10 gap-1"
+                role="meter"
+                aria-valuemin={1}
+                aria-valuemax={10}
+                aria-valuenow={result.score}
+                aria-label={`Nota ${result.score} de 10`}
+              >
+                {Array.from({ length: 10 }, (_, i) => (
+                  <span
+                    key={i}
+                    className={`h-1.5 rounded-full ${
+                      i < Math.round(result.score) ? TONE_BG[scoreTone(i + 1)] : "bg-border"
+                    }`}
+                  />
+                ))}
+              </div>
             </div>
             <p className="font-display text-xl">{result.verdict}</p>
             {result.strengths.length > 0 && (

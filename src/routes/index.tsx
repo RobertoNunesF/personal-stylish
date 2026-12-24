@@ -2,6 +2,8 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 import heroImage from "@/assets/hero-closet.jpg";
 import { useAuth } from "@/hooks/useAuth";
+import { LogoMark } from "@/components/logo";
+import { AraraStripe } from "@/components/arara-stripe";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -26,16 +28,19 @@ export const Route = createFileRoute("/")({
 const STEPS = [
   {
     n: "01",
+    tone: "text-arara-vermelho",
     title: "Fotografe suas peças",
     text: "Uma foto por peça, em fundo neutro. Cada imagem fica guardada de forma privada na sua conta.",
   },
   {
     n: "02",
+    tone: "text-arara-dourado",
     title: "A IA cataloga tudo",
     text: "Cor, tecido, estampa, estação e ocasiões são identificados automaticamente para cada peça.",
   },
   {
     n: "03",
+    tone: "text-arara-azul",
     title: "Peça um look",
     text: "Diga a ocasião e receba combinações usando somente o que já existe no seu closet.",
   },
@@ -54,7 +59,10 @@ function Index() {
   return (
     <div className="min-h-screen">
       <header className="mx-auto flex max-w-6xl items-center justify-between px-6 py-6">
-        <span className="font-display text-2xl leading-none">Arara</span>
+        <span className="flex items-center gap-2 font-display text-2xl leading-none">
+          <LogoMark className="h-7 w-auto" />
+          Arara
+        </span>
         <Link to="/auth" className="text-sm text-muted-foreground hover:text-foreground">
           Entrar
         </Link>
@@ -100,7 +108,7 @@ function Index() {
         <div className="hairline grid gap-10 pt-12 md:grid-cols-3">
           {STEPS.map((s) => (
             <div key={s.n}>
-              <p className="font-display text-3xl text-accent">{s.n}</p>
+              <p className={`font-display text-3xl ${s.tone}`}>{s.n}</p>
               <h2 className="mt-3 text-2xl">{s.title}</h2>
               <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{s.text}</p>
             </div>
@@ -108,7 +116,8 @@ function Index() {
         </div>
       </section>
 
-      <footer className="hairline mx-auto max-w-6xl px-6 py-8">
+      <footer className="mx-auto max-w-6xl px-6 pb-8">
+        <AraraStripe className="mb-8 h-[2px] opacity-80" />
         <p className="eyebrow">Arara · vista o que você já tem</p>
       </footer>
     </div>
